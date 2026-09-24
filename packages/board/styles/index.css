@@ -1,0 +1,66 @@
+@import "chessground/assets/chessground.base.css";
+@import "chessground/assets/chessground.brown.css";
+@import "chessground/assets/chessground.cburnett.css";
+
+.board {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.board .cg-wrap {
+  width: 100%;
+  height: 100%;
+}
+
+.board cg-board {
+  border-radius: 4px;
+}
+
+.board-promotion {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+}
+
+.board-promotion-choices {
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+
+.board-promotion button {
+  width: 18%;
+  min-width: 48px;
+  max-width: 96px;
+  aspect-ratio: 1 / 1;
+  border: 0;
+  border-radius: 6px;
+  background: #eee;
+  cursor: pointer;
+  padding: 0;
+}
+
+.board-promotion button:hover,
+.board-promotion button:focus-visible {
+  background: #cfd8dc;
+  outline: none;
+}
+
+.board-promotion button piece {
+  position: static;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+}

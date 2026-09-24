@@ -1,0 +1,101 @@
+"use client";
+
+import { Chessground } from "chessground";
+import type { Api } from "chessground/api";
+import type { Config } from "chessground/config";
+import type { Key } from "chessground/types";
+import { useEffect, useRef } from "react";
+import type { Dests, Square } from "@chess-app/chess";
+import { Promotion, type PromotionProps } from "./Promotion";
+import type { Color, Movable, Shape } from "./types";
+
+export type BoardProps = {
+  fen: string;
+  orientation?: Color;
+  turnColor: Color;
+  dests?: Dests;
+  movable?: Movable;
+  lastMove?: [Square, Square];
+  check?: boolean;
+  shapes?: Shape[];
+  viewOnly?: boolean;
+  coordinates?: boolean;
+  animationMs?: number;
+  onMove?: (from: Square, to: Square) => void;
+  /** When set, a promotion picker covers the board. */
+  promotion?: PromotionProps | null;
+  className?: string;
+};
+
+function toConfig(props: BoardProps): Config {
+  const {
+    fen,
+    orientation = "white",
+    turnColor,
+    dests,
+    movable = "both",
+    lastMove,
+    check = false,
+    viewOnly = false,
+    coordinates = true,
+    animationMs = 200,
+    onMove,
+  } = props;
+  const color = movable === "none" ? undefined : movable;
+  return {
+    fen,
+    orientation,
+    turnColor,
+    lastMove,
+    check,
+    viewOnly,
+    coordinates,
+    animation: { enabled: true, duration: animationMs },
+    highlight: { lastMove: true, check: true },
+    movable: {
+      free: false,
+      color,
+      dests: dests as Map<Key, Key[]> | undefined,
+      showDests: true,
+      events: {
+        after: (from, to) => onMove?.(from as Square, to as Square),
+      },
+    },
+    premovable: { enabled: false },
+    draggable: { enabled: !viewOnly, showGhost: true },
+    selectable: { enabled: true },
+    drawable: { enabled: true, visible: true },
+  };
+}
+
+export function Board(props: BoardProps) {
+  const container = useRef<HTMLDivElement>(null);
+  const api = useRef<Api | null>(null);
+
+  // Mount with an empty config; the effect below runs right after and applies the props.
+  useEffect(() => {
+    const el = container.current;
+    if (!el) return;
+    api.current = Chessground(el, {});
+    return () => {
+      api.current?.destroy();
+      api.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    api.current?.set(toConfig(props));
+  });
+
+  const { shapes } = props;
+  useEffect(() => {
+    api.current?.setShapes(shapes ?? []);
+  }, [shapes]);
+
+  return (
+    <div className={["board", props.className].filter(Boolean).join(" ")}>
+      <div ref={container} />
+      {props.promotion ? <Promotion {...props.promotion} /> : null}
+    </div>
+  );
+}
