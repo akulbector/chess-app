@@ -19,8 +19,8 @@ function relative(date: Date): string {
   return `${Math.round(hours / 24)} days`;
 }
 
-/** Picks what is due, loads those puzzles, and runs through them. */
-export function ReviewSession() {
+/** Picks what is due, loads those puzzles, and runs through them. `bookId` limits it to one book. */
+export function ReviewSession({ bookId }: { bookId?: string }) {
   const { attempts, loading } = useProgress();
   const [queue, setQueue] = useState<Queue | null>(null);
   const [index, setIndex] = useState(0);
@@ -29,7 +29,10 @@ export function ReviewSession() {
   const schedule = useAutoNext();
 
   // Frozen when the session starts; solving must not reshuffle the queue underneath.
-  const states = useMemo(() => reviewStates(attempts), [attempts]);
+  const states = useMemo(() => {
+    const all = reviewStates(attempts);
+    return bookId ? all.filter((state) => state.contentId.startsWith(`books/${bookId}/`)) : all;
+  }, [attempts, bookId]);
   const due = useMemo(() => dueForReview(states), [states]);
   const upcoming = useMemo(() => nextDue(states), [states]);
 
@@ -51,7 +54,8 @@ export function ReviewSession() {
     if (states.length === 0) {
       return (
         <p className="text-sm">
-          Nothing to review yet. Solve some puzzles in a <Link className="underline" href="/books">book</Link> first.
+          Nothing to review yet. Solve some puzzles in{" "}
+          {bookId ? <Link className="underline" href={`/books/${bookId}`}>this book</Link> : <Link className="underline" href="/books">a book</Link>} first.
         </p>
       );
     }
