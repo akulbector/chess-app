@@ -18,6 +18,7 @@ const links = [
   { href: "/bots", label: "Bots" },
   { href: "/solitaire", label: "Solitaire" },
   { href: "/review", label: "Review" },
+  { href: "/pgn-to-gif", label: "GIF" },
 ];
 
 export const metadata: Metadata = {

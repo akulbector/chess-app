@@ -1,0 +1,19 @@
+[TimeControl "300+5"]
+[Result "*"]
+
+1. e4 {[%clk 0:05:04.0][%timestamp 10]}
+1... a6 {[%clk 0:05:02.0][%timestamp 30]}
+2. e5 {[%clk 0:05:04.0][%timestamp 50]}
+2... d5 {[%clk 0:04:07.0][%timestamp 600]}
+3. exd6 {[%clk 0:05:08.9][%timestamp 1]}
+3... cxd6 {[%clk 0:04:10.0][%timestamp 20]}
+4. Nf3 {[%clk 0:05:12.9][%timestamp 10]}
+4... Nf6 {[%clk 0:04:14.0][%timestamp 10]}
+5. Bc4 {[%clk 0:04:29.9][%timestamp 480]}
+5... e6 {[%clk 0:02:59.0][%timestamp 800]}
+6. O-O {[%clk 0:04:33.9][%timestamp 10]}
+6... Be7 {[%clk 0:03:03.0][%timestamp 10]}
+7. d4 {[%clk 0:04:18.9][%timestamp 200]}
+7... O-O {[%clk 0:03:06.0][%timestamp 20]}
+8. Nc3 {[%clk 0:02:43.9][%timestamp 1000]}
+8... Nc6 {[%clk 0:03:07.0][%timestamp 40]} *

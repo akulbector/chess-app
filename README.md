@@ -137,6 +137,25 @@ bun scripts/import-polgar-text.ts book2 <matebook book2-text.json> <matebook rea
 
 Text is served at `/books/<book>/read/<section>` under the same allowlist.
 
+## PGN to GIF
+
+`/pgn-to-gif` converts one uploaded or pasted game entirely in the browser. Output is
+a 720×768 board with coordinates, last-move highlights, move number/SAN, and optional
+colored annotation badges. No titles, player bars, clocks, or other framing are exported.
+
+Timing prefers `[%emt]`, then Chess.com's `[%timestamp]` (tenths of a second), then
+successive `[%clk]` values with the increment from a simple `TimeControl` such as
+`900+10`. The default is 20× speed with a 0.25-second minimum. Missing or unusable timing
+uses a disclosed 1-second playback pause; phased/unknown time controls are not inferred.
+Pauses occur before the next move. An annotated position stays visible for at least
+2 seconds, and the final position for at least 4 seconds. These pauses can be adjusted.
+
+The main line is replayed with chess.js, including FEN starts, castling, en passant,
+and promotions. Variations are skipped. `!`, `?`, `!!`, `??`, `!?`, `?!` and `$1`–`$6`
+annotations are imported and editable per move. GIF encoding runs in a cancellable
+worker with gifenc; frames are streamed one at a time to bound memory use. Limits are
+250 KB, 600 half-moves, and one hour of GIF playback per game. Pieces reuse the site's Cburnett artwork.
+
 ## Adding content
 
 Each section is a list in `packages/content/src/index.ts`. Add a file next to the

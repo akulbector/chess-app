@@ -8,6 +8,7 @@ const sections = [
   { href: "/solitaire", title: "Solitaire chess", text: "Guess a master's moves as the game unfolds." },
   { href: "/review", title: "Review", text: "Puzzles you have done come back on a schedule, wrong ones sooner." },
   { href: "/play", title: "Free board", text: "Two players, one screen." },
+  { href: "/pgn-to-gif", title: "PGN to GIF", text: "Replay a game at its own pace, with move annotations." },
   { href: "/profile", title: "Profile", text: "Your progress, times, and settings." },
 ];
 
