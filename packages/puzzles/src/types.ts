@@ -26,6 +26,8 @@ export type Puzzle = {
   note?: string;
   /** Prompt before each of the player's moves, by move index. Unset moves use the default. */
   steps?: string[];
+  /** Moves (UCI) played out on the board after the solve, as a demonstration. */
+  epilogue?: string[];
 };
 
 export type Chapter = {

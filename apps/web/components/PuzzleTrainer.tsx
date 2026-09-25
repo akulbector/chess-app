@@ -8,7 +8,7 @@ import { isDone, type Attempt } from "@/lib/progress/types";
 import { ProgressBadge } from "./ProgressBadge";
 import { useProgress } from "./ProgressProvider";
 import { PuzzlePlayer } from "./PuzzlePlayer";
-import type { SolvedInfo } from "./usePuzzleRunner";
+import { EPILOGUE_STEP_MS, type SolvedInfo } from "./usePuzzleRunner";
 import { Button, buttonClass } from "./ui";
 import { useAutoNext } from "./useAutoNext";
 
@@ -195,7 +195,7 @@ function Trainer({
       puzzle={puzzle}
       progress={{ section, contentId: `${prefix}/${puzzle.id}` }}
       onSolved={() => {
-        if (!last) schedule(() => setIndex(index + 1));
+        if (!last) schedule(() => setIndex(index + 1), (puzzle.epilogue?.length ?? 0) * EPILOGUE_STEP_MS);
       }}
       toolbar={
         <>

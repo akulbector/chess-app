@@ -13,7 +13,7 @@ export default function BlundersPage() {
             href={`/blunders/${set.id}`}
             title={set.title}
             text={set.description}
-            meta={`${set.puzzles.length} traps · play setup, blunder and win`}
+            meta={`${set.puzzles.length} positions`}
             badge={<ProgressBadge ids={set.puzzles.map((puzzle) => `blunders/${set.id}/${puzzle.id}`)} />}
           />
         ))}

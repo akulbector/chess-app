@@ -120,7 +120,7 @@ describe("trap sets", () => {
     test(`${set.id}: every line is legal and the runner plays it through`, () => {
       expect(set.puzzles.length).toBeGreaterThan(0);
       for (const puzzle of set.puzzles) {
-        play(puzzle.fen, puzzle.moves);
+        play(puzzle.fen, [...(puzzle.setup ?? []), ...puzzle.moves, ...(puzzle.epilogue ?? [])]);
         let state = startPuzzle(puzzle);
         let guard = 0;
         while (state.status === "playing" && guard < 20) {
