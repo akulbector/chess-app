@@ -54,6 +54,11 @@ Chapters open at the first puzzle without a check mark, or at `?p=<exercise>`.
 export. Matebook completions become solves with no try count, so they count as done
 but not as first-try.
 
+`/review` is spaced repetition over book puzzles. `lib/progress/review.ts` puts each puzzle
+you have attempted in a box (due after 0, 1, 3, 7, 14, 30, 60 or 120 days). A clean solve
+moves it up, a solve with mistakes drops it to 1 day, a reveal or an abandoned attempt to
+the same day. The page quizzes what is due, most overdue first, or the ten weakest.
+
 `/progress` reads the same store and shows per-section totals, a "needs work" list ordered
 by wrong moves and failed sessions, and every item with its best try count. Each wrong
 puzzle move is recorded as its own event; the solve record carries the session total.

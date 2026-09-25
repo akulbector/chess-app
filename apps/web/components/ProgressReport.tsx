@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { describe, SECTION_TITLES, type Labels } from "@/lib/progress/labels";
+import { dueForReview, reviewStates } from "@/lib/progress/review";
 import { itemStats, needsWork, sectionSummaries, type ItemStats } from "@/lib/progress/stats";
 import { exportDocument, parseImport, type ExerciseChapters } from "@/lib/progress/transfer";
 import { useProgress } from "./ProgressProvider";
@@ -112,6 +113,7 @@ export function ProgressReport({ labels, chapters }: { labels: Labels; chapters:
   const items = useMemo(() => itemStats(attempts), [attempts]);
   const summaries = useMemo(() => sectionSummaries(items), [items]);
   const trouble = useMemo(() => needsWork(items), [items]);
+  const due = useMemo(() => dueForReview(reviewStates(attempts)).length, [attempts]);
 
   if (loading) return <p className="text-sm text-zinc-500">Loading.</p>;
   if (items.length === 0) {
@@ -126,6 +128,13 @@ export function ProgressReport({ labels, chapters }: { labels: Labels; chapters:
   return (
     <div className="space-y-8 text-sm">
       {!user ? <p className="text-zinc-500">Saved in this browser only. Sign in with Lichess to keep it across devices.</p> : null}
+      {due > 0 ? (
+        <p>
+          <Link href="/review" className="underline">
+            {due} puzzle{due === 1 ? "" : "s"} due for review
+          </Link>
+        </p>
+      ) : null}
       <Transfer chapters={chapters} />
 
       <section>

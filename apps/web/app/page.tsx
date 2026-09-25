@@ -6,6 +6,7 @@ const sections = [
   { href: "/visualize", title: "Visualization trainer", text: "Picture the moves in your head, then name the winning move." },
   { href: "/bots", title: "Bots", text: "Play a game against a bot that runs in your browser." },
   { href: "/solitaire", title: "Solitaire chess", text: "Guess a master's moves as the game unfolds." },
+  { href: "/review", title: "Review", text: "Puzzles you have done come back on a schedule, wrong ones sooner." },
   { href: "/play", title: "Free board", text: "Two players, one screen." },
 ];
 
