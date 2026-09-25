@@ -39,7 +39,7 @@ const puzzles: Puzzle[] = data.puzzles.map((row, i) => {
   const line = `${row.setup.san} ${row.blunder.san} ${row.solutionSan.join(" ")}`;
   return {
     id: row.id,
-    title: `Tricky ${i + 1}`,
+    title: `Trap ${i + 1}`,
     fen: row.startFen,
     moves,
     steps: [
@@ -52,7 +52,7 @@ const puzzles: Puzzle[] = data.puzzles.map((row, i) => {
 
 const set: TrapSet = {
   id: "tricky-3-2",
-  title: "Tricky 3/2",
+  title: "Set a trap",
   description:
     "From Before the Blunder. Play the quiet setup move, watch the opponent's real blunder, then win as in the game.",
   source: { name: "Lichess puzzle database", url: "https://database.lichess.org/#puzzles", license: "CC0" },

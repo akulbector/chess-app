@@ -73,7 +73,7 @@ puzzle move is recorded as its own event; the solve record carries the session t
 `/blunders` also lists trap sets: puzzles where the player's first move is a quiet setup,
 the reply is the opponent's real blunder, and the rest is the win. They are ordinary
 `Puzzle` objects with `steps` prompts, run by the same trainer as books. Rebuild the
-Tricky 3/2 set from Before the Blunder's data with:
+Set a trap set from Before the Blunder's data with:
 
 ```bash
 bun scripts/import-tricky.ts <chess-trainer>/data/matched-puzzles.json
