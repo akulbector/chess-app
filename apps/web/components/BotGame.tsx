@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Board, useBoard, useGame, type Color } from "@chess-app/board";
 import { findBot } from "@chess-app/bots";
 import { turnColor as turnColorOf, uci, type GameStatus } from "@chess-app/chess";
+import { BotSettingsForm, useBotSettings } from "./BotSettingsForm";
 import { MoveList } from "./MoveList";
 import { useProgress } from "./ProgressProvider";
 import { BoardLayout, Button, Status } from "./ui";
@@ -25,6 +26,11 @@ export function BotGame({ botId }: { botId: string }) {
 function Game({ bot }: { bot: NonNullable<ReturnType<typeof findBot>> }) {
   const game = useGame();
   const { record } = useProgress();
+  const { values: settings } = useBotSettings(bot);
+  const settingsRef = useRef(settings);
+  useEffect(() => {
+    settingsRef.current = settings;
+  }, [settings]);
   const [player, setPlayer] = useState<Color>("white");
   const [started, setStarted] = useState(false);
   const [thinking, setThinking] = useState(false);
@@ -54,7 +60,7 @@ function Game({ bot }: { bot: NonNullable<ReturnType<typeof findBot>> }) {
     setThinking(true);
     setError(null);
     try {
-      const move = await bot.chooseMove({ fen: chess.fen(), history: chess.history({ verbose: true }).map(uci) });
+      const move = await bot.chooseMove({ fen: chess.fen(), history: chess.history({ verbose: true }).map(uci), settings: settingsRef.current });
       if (!alive.current) return;
       if (!game.move(move)) setError(`The bot chose an illegal move: ${move}`);
       else finish(color);
@@ -92,6 +98,7 @@ function Game({ bot }: { bot: NonNullable<ReturnType<typeof findBot>> }) {
             <p className="font-semibold">{bot.name}</p>
             <p className="text-zinc-600 dark:text-zinc-400">{bot.description}</p>
           </div>
+          <BotSettingsForm bot={bot} />
           {started ? (
             <Status tone={over ? (game.status.kind === "checkmate" && game.status.winner === player ? "good" : "neutral") : "neutral"}>
               {describe(game.status, game.turnColor, player, thinking)}

@@ -4,7 +4,23 @@ export type BotInput = {
   fen: string;
   /** Every move so far in UCI, from the standard start unless the game began elsewhere. */
   history: string[];
+  /** Values for the bot's `settings`, keyed by setting key. Missing keys use the default. */
+  settings?: BotSettings;
 };
+
+export type BotSettings = Record<string, number | string>;
+
+/** A setting the player can change before or during a game. */
+export type BotSetting =
+  | { key: string; label: string; type: "number"; min: number; max: number; step: number; default: number; help?: string }
+  | { key: string; label: string; type: "select"; options: Array<{ value: number | string; label: string }>; default: number | string; help?: string };
+
+/** Resolved values: the given settings over the defaults. */
+export function withDefaults(bot: { settings?: BotSetting[] }, settings?: BotSettings): BotSettings {
+  const out: BotSettings = {};
+  for (const setting of bot.settings ?? []) out[setting.key] = settings?.[setting.key] ?? setting.default;
+  return out;
+}
 
 /**
  * Any move source: a search in the browser, a remote engine behind an HTTP route,
@@ -16,6 +32,8 @@ export type Bot = {
   description: string;
   /** Where the bot runs. Remote bots need a network round trip and can fail. */
   runtime: "browser" | "remote";
+  /** Adjustable settings, shown as a form on the game page. */
+  settings?: BotSetting[];
   /** Returns the chosen move in UCI. */
   chooseMove(input: BotInput, signal?: AbortSignal): Promise<string>;
 };

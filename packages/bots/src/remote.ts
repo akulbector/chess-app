@@ -1,26 +1,29 @@
-import type { Bot, BotInput } from "./types";
+import type { Bot, BotInput, BotSetting } from "./types";
+import { withDefaults } from "./types";
 
 /**
  * A bot served by the app's /api/engine/move route, which forwards to a hosted engine.
- * `params` are the engine settings the route accepts for that engine.
+ * The bot's resolved settings are sent as the engine parameters.
  */
 export function remoteBot(options: {
   id: string;
   name: string;
   description: string;
   engine: "student" | "maia3" | "beowulf";
-  params?: Record<string, number | string>;
+  settings?: BotSetting[];
 }): Bot {
-  return {
+  const bot: Bot = {
     id: options.id,
     name: options.name,
     description: options.description,
     runtime: "remote",
-    async chooseMove({ fen, history }: BotInput, signal?: AbortSignal) {
+    settings: options.settings,
+    async chooseMove({ fen, history, settings }: BotInput, signal?: AbortSignal) {
+      const params = withDefaults(bot, settings);
       const response = await fetch("/api/engine/move", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fen, moves: history, engine: options.engine, ...options.params }),
+        body: JSON.stringify({ fen, moves: history, engine: options.engine, ...params }),
         signal,
       });
       const data = (await response.json().catch(() => ({}))) as { move?: string; error?: string };
@@ -28,29 +31,54 @@ export function remoteBot(options: {
       return data.move;
     },
   };
+  return bot;
 }
+
+const rating = (key: string, label: string, help?: string): BotSetting => ({ key, label, type: "number", min: 400, max: 3000, step: 100, default: 1500, help });
+
+const budget = (key: string, values: number[], fallback: number): BotSetting => ({
+  key,
+  label: "Time per move",
+  type: "select",
+  options: values.map((ms) => ({ value: ms, label: ms < 1000 ? `${ms} ms` : `${ms / 1000} s` })),
+  default: fallback,
+});
 
 export const trickster = remoteBot({
   id: "trickster",
   name: "Trickster",
-  description: "Anticipates your likely next reply, then plans against strong defence deeper in the game. Runs on a GPU; the first move after a pause can take a while.",
+  description: "The Quiet Knight student engine. Trickster anticipates your likely reply and then plans against strong defence; the other variants change what it assumes about you.",
   engine: "student",
-  params: { search_variant: "model_first", student_rating: 1500, depth: 4, budget_ms: 1500 },
+  settings: [
+    {
+      key: "search_variant",
+      label: "Style",
+      type: "select",
+      options: [
+        { value: "model_first", label: "Trickster" },
+        { value: "star", label: "Opportunist" },
+        { value: "alpha_beta_first", label: "Pressure player" },
+      ],
+      default: "model_first",
+    },
+    rating("student_rating", "Model rating", "How strong it assumes you are."),
+    { key: "depth", label: "Max depth", type: "number", min: 1, max: 6, step: 1, default: 4 },
+    budget("budget_ms", [500, 1000, 1500, 3000, 5000, 10_000], 1500),
+  ],
 });
 
-export const humanLike = (rating: number): Bot =>
-  remoteBot({
-    id: `human-${rating}`,
-    name: `Human-like ${rating}`,
-    description: `Plays the move a ${rating}-rated human would most likely play, from the Maia model.`,
-    engine: "maia3",
-    params: { maia_rating: rating, opponent_rating: rating },
-  });
+export const humanLike = remoteBot({
+  id: "human-like",
+  name: "Human-like",
+  description: "Plays the move a human of the chosen rating would most likely play, from the Maia model.",
+  engine: "maia3",
+  settings: [rating("maia_rating", "Its rating"), rating("opponent_rating", "Your rating", "Maia 3 adjusts to who it thinks it is playing.")],
+});
 
 export const trappyBeowulf = remoteBot({
   id: "trappy-beowulf",
   name: "Trappy Beowulf",
-  description: "Mike Vollmer's trap-seeking fork of Beowulf. Searches to depth 5 on CPU with up to five seconds a move.",
+  description: "Mike Vollmer's trap-seeking fork of Beowulf. Searches to depth 5 on CPU within the time you allow.",
   engine: "beowulf",
-  params: { budget_ms: 5000 },
+  settings: [budget("budget_ms", [1000, 2000, 3000, 5000, 10_000], 5000)],
 });

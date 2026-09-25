@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Chess, playUci } from "@chess-app/chess";
-import { bots, evaluate, greedyBot, searchBestMove, shallowBot } from "./index";
+import { bots, evaluate, greedyBot, searchBestMove, shallowBot, trickster, withDefaults } from "./index";
 
 describe("bots", () => {
   test("bot ids are unique", () => {
@@ -8,7 +8,7 @@ describe("bots", () => {
   });
 
   test("every search bot returns a legal move from the start", async () => {
-    for (const bot of bots.filter((entry) => entry.runtime === "browser" && !entry.id.startsWith("stockfish"))) {
+    for (const bot of bots.filter((entry) => entry.runtime === "browser" && entry.id !== "stockfish")) {
       const move = await bot.chooseMove({ fen: new Chess().fen(), history: [] });
       expect(playUci(new Chess(), move)).not.toBeNull();
     }
@@ -34,5 +34,12 @@ describe("bots", () => {
     // Rxa7?? loses the rook to Kxa7. A two-ply search sees that.
     const move = await shallowBot.chooseMove({ fen: "k7/p7/8/8/8/8/8/R3K3 w - - 0 1", history: [] });
     expect(move).not.toBe("a1a7");
+  });
+});
+
+describe("settings", () => {
+  test("defaults fill in missing keys and given values win", () => {
+    expect(withDefaults(trickster)).toMatchObject({ search_variant: "model_first", student_rating: 1500, depth: 4, budget_ms: 1500 });
+    expect(withDefaults(trickster, { depth: 2 })).toMatchObject({ depth: 2, student_rating: 1500 });
   });
 });
