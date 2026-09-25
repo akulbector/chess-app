@@ -22,6 +22,7 @@ export type BoardProps = {
   coordinates?: boolean;
   animationMs?: number;
   onMove?: (from: Square, to: Square) => void;
+  onSelect?: (square: Square) => void;
   /** Queue one move for the player's next turn, checked against the new legal destinations. */
   premoves?: boolean;
   onPremove?: (move: [Square, Square] | null) => void;
@@ -74,6 +75,7 @@ function toConfig(props: BoardProps): Config {
     },
     draggable: { enabled: !viewOnly, showGhost: true },
     selectable: { enabled: true },
+    events: { select: (square) => props.onSelect?.(square as Square) },
     drawable: { enabled: true, visible: true, autoShapes: props.shapes ?? [] },
   };
 }

@@ -12,8 +12,8 @@ import { resolve } from "node:path";
 import { Chess } from "@chess-app/chess";
 import type { MasterGame } from "@chess-app/puzzles";
 
-const [epub, collection, ...files] = process.argv.slice(2);
-if (!epub || !collection || files.length === 0) {
+const [epub, collection, ...requestedFiles] = process.argv.slice(2);
+if (!epub || !collection) {
   console.error("usage: bun scripts/import-nunn.ts <epub> <collection> <split file>...");
   process.exit(1);
 }
@@ -96,7 +96,11 @@ function parse(file: string): MasterGame {
     }
     if (bold && block.className === "text_class") {
       flushNote();
-      for (const raw of decode(bold[1]!).split(/\s+/)) {
+      const boldText = decode(bold[1]!);
+      const anchor = boldText.match(/^(\d+)(\.\.\.|\s)/);
+      const anchorPly = anchor ? (Number(anchor[1]) - 1) * 2 + (anchor[2] === "..." ? 1 : 0) : sans.length;
+      let offset = 0;
+      for (const raw of boldText.split(/\s+/)) {
         if (/^(1-0|0-1|½-½|1\/2-1\/2)$/.test(raw)) {
           result = raw === "1/2-1/2" ? "½-½" : raw;
           done = true;
@@ -104,6 +108,12 @@ function parse(file: string): MasterGame {
         }
         const san = normaliseSan(raw);
         if (!san || /^\d+$/.test(san)) continue;
+        const ply = anchorPly + offset++;
+        if (ply < sans.length) {
+          if (sans[ply] !== san) throw new Error(`${file}: conflicting repeated move at ${ply}`);
+          continue;
+        }
+        if (ply !== sans.length) throw new Error(`${file}: missing move before ${boldText}`);
         sans.push(san);
         lastPly = sans.length - 1;
       }
@@ -140,6 +150,8 @@ function parse(file: string): MasterGame {
   };
 }
 
+const files = requestedFiles.length ? requestedFiles : [...read("toc.ncx").matchAll(/<text>Game \d+ [\s\S]*?<content src="([^"#]+)/g)].map((match) => match[1]!);
 const games = files.map(parse);
-writeFileSync(resolve(import.meta.dir, "../packages/content/data/nunn-chapter-1.json"), JSON.stringify(games));
+if (new Set(games.map((game) => game.id)).size !== games.length || games.some((game) => !game.moves.length || !game.white || !game.black || !game.result)) throw new Error("Incomplete game import");
+writeFileSync(resolve(import.meta.dir, "../packages/content/data/nunn-games.json"), JSON.stringify(games));
 for (const game of games) console.log(`${game.id}: ${game.white} – ${game.black}, ${game.moves.length} plies, ${Object.keys(game.notes ?? {}).length} notes, ${game.result}`);

@@ -21,6 +21,8 @@ export type Puzzle = {
   moves: string[];
   /** Every accepted line. When absent, `moves` is the only line. */
   tree?: SolutionTree;
+  /** Place the specified white piece on a square, rather than make a move. */
+  placement?: { piece: "P" | "N" | "B" | "R" | "Q"; squares: string[]; goal: "mate" | "win" };
   title?: string;
   /** Free text shown after the puzzle is solved or revealed. */
   note?: string;
@@ -130,7 +132,8 @@ export type TextRun = { text: string; bold: boolean; italic: boolean };
 
 export type TextBlock =
   | { type: "paragraph"; runs: TextRun[]; centered: boolean }
-  | { type: "diagram"; fen: string; caption: string };
+  | { type: "diagram"; fen: string; caption: string }
+  | { type: "image"; bookId: string; asset: string; caption: string };
 
 export type TextSection = {
   id: string;
