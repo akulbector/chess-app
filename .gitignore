@@ -48,3 +48,7 @@ next-env.d.ts
 # vercel
 .vercel
 .env*.local
+
+# Python deployment helpers
+__pycache__/
+*.py[cod]

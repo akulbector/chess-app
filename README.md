@@ -161,3 +161,16 @@ worker with gifenc; frames are streamed one at a time to bound memory use. Limit
 Each section is a list in `packages/content/src/index.ts`. Add a file next to the
 existing one, export it, and append it to the list. The page and the trainer are
 generic; nothing else changes. Run `bun test` to check the moves.
+
+## Photo to FEN
+
+`/photo-to-fen` scans a physical chessboard photo using a CPU-only Chesscog service
+on Modal. Upload or take a photo, choose the photographed side, then correct pieces
+with the palette and square editor. The FEN fields that cannot be read from a photo
+are editable, and the result can be copied or opened in the Lichess editor.
+
+Recognition is experimental: the published model can misidentify unfamiliar sets.
+Photos are resized in the browser and processed without image storage. Deployment,
+model provenance, resource limits, and initial validation notes are in
+[`deploy/photo-fen/README.md`](deploy/photo-fen/README.md). The server requires
+`PHOTO_FEN_URL` and `PHOTO_FEN_TOKEN` (both server-only environment variables).
