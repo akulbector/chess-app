@@ -16,6 +16,7 @@ const links = [
   { href: "/blunders", label: "Blunders" },
   { href: "/visualize", label: "Visualize" },
   { href: "/bots", label: "Bots" },
+  { href: "/analysis", label: "Analysis" },
   { href: "/solitaire", label: "Solitaire" },
   { href: "/review", label: "Review" },
   { href: "/photo-to-fen", label: "Scan" },

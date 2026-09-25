@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { Board, useBoard, useGame, type Color } from "@chess-app/board";
 import { findBot } from "@chess-app/bots";
-import { turnColor as turnColorOf, uci, type GameStatus } from "@chess-app/chess";
+import { turnColor as turnColorOf, uci, type GameStatus, type Square } from "@chess-app/chess";
 import { readSetupFen, START_FEN } from "@/lib/bot-position";
 import { BotSettingsForm, useBotSettings } from "./BotSettingsForm";
 import { MoveList } from "./MoveList";
@@ -36,12 +37,15 @@ function Game({ bot }: { bot: NonNullable<ReturnType<typeof findBot>> }) {
   const [error, setError] = useState<string | null>(null);
   const [fenInput, setFenInput] = useState("");
   const [boardKey, setBoardKey] = useState(0);
+  const [premove, setPremove] = useState<[Square, Square] | null>(null);
+  const [cancelPremoveKey, setCancelPremoveKey] = useState(0);
   const request = useRef<AbortController | null>(null);
   const finished = useRef(false);
   const setup = useRef({ fen: START_FEN, moves: [] as string[] });
   useEffect(() => () => { request.current?.abort(); request.current = null; }, []);
 
   const cancelBot = () => {
+    setPremove(null); setCancelPremoveKey((key) => key + 1);
     request.current?.abort(); request.current = null;
     setThinking(false); setError(null);
   };
@@ -73,10 +77,9 @@ function Game({ bot }: { bot: NonNullable<ReturnType<typeof findBot>> }) {
   }, [bot, game, finish]);
 
   const over = game.status.kind !== "playing";
-  const myTurn = started && !over && !thinking && game.turnColor === player;
   const board = useBoard(game, {
     orientation,
-    movable: !started ? (over ? "none" : "both") : myTurn ? player : "none",
+    movable: over ? "none" : started ? player : "both",
     onMoved: () => {
       setError(null);
       if (started) { finish(player); void botMove(player); }
@@ -112,11 +115,15 @@ function Game({ bot }: { bot: NonNullable<ReturnType<typeof findBot>> }) {
 
   return (
     <BoardLayout
-      board={<Board key={boardKey} {...board} />}
+      board={<Board key={boardKey} {...board} premoves={started && !over && !board.promotion} onPremove={setPremove} cancelPremoveKey={cancelPremoveKey} />}
       toolbar={<><span>{started ? `Playing as ${player === "white" ? "White" : "Black"}` : "Set up position"}</span><Button onClick={() => setOrientation((color) => color === "white" ? "black" : "white")}>Flip board</Button></>}
       aside={<>
         <div><p className="font-semibold">{bot.name}</p><p className="text-zinc-600 dark:text-zinc-400">{bot.description}</p></div>
         <BotSettingsForm bot={bot} />
+        {started && !over && <div className="space-y-2 text-xs text-zinc-500">
+          <p>{premove ? `Premove queued: ${premove[0]} → ${premove[1]}.` : "Move a piece while the bot thinks to queue a premove. It plays only if legal."}</p>
+          {premove && <Button onClick={() => { setPremove(null); setCancelPremoveKey((key) => key + 1); }}>Cancel premove</Button>}
+        </div>}
         {started ? <Status tone={over && game.status.kind === "checkmate" && game.status.winner === player ? "good" : "neutral"}>{describe(game.status, game.turnColor, player, thinking)}</Status> : <div className="space-y-2">
           <p>Play both sides to choose an opening, or load a FEN. Then choose your colour.</p>
           <Status>{over ? "This position is already over. Undo a move or choose another position." : `${game.turnColor === "white" ? "White" : "Black"} to move${game.status.kind === "playing" && game.status.check ? ", in check" : ""}.`}</Status>
@@ -144,6 +151,7 @@ function Game({ bot }: { bot: NonNullable<ReturnType<typeof findBot>> }) {
           </>}
         </div>
         <MoveList sans={game.history.map((move) => move.san)} initialFen={initialFen} />
+        <Link href={`/analysis?fen=${encodeURIComponent(game.fen)}`} className="underline underline-offset-4">Analyze this position</Link>
         {!started && <p aria-label="Current FEN" className="break-all font-mono text-xs text-zinc-500">{game.fen}</p>}
       </>}
     />

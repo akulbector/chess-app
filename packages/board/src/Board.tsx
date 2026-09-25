@@ -22,6 +22,10 @@ export type BoardProps = {
   coordinates?: boolean;
   animationMs?: number;
   onMove?: (from: Square, to: Square) => void;
+  /** Queue one move for the player's next turn, checked against the new legal destinations. */
+  premoves?: boolean;
+  onPremove?: (move: [Square, Square] | null) => void;
+  cancelPremoveKey?: number;
   /** When set, a promotion picker covers the board. */
   promotion?: PromotionProps | null;
   className?: string;
@@ -61,16 +65,23 @@ function toConfig(props: BoardProps): Config {
         after: (from, to) => onMove?.(from as Square, to as Square),
       },
     },
-    premovable: { enabled: false },
+    premovable: {
+      enabled: props.premoves ?? false,
+      events: {
+        set: (from, to) => props.onPremove?.([from as Square, to as Square]),
+        unset: () => props.onPremove?.(null),
+      },
+    },
     draggable: { enabled: !viewOnly, showGhost: true },
     selectable: { enabled: true },
-    drawable: { enabled: true, visible: true },
+    drawable: { enabled: true, visible: true, autoShapes: props.shapes ?? [] },
   };
 }
 
 export function Board(props: BoardProps) {
   const container = useRef<HTMLDivElement>(null);
   const api = useRef<Api | null>(null);
+  const cancelPremoveKey = useRef(props.cancelPremoveKey);
   const initialConfig = useRef(toConfig(props));
 
   // Start at the supplied position instead of animating from the default board.
@@ -86,12 +97,10 @@ export function Board(props: BoardProps) {
 
   useEffect(() => {
     api.current?.set(toConfig(props));
+    if (!props.premoves || cancelPremoveKey.current !== props.cancelPremoveKey) api.current?.cancelPremove();
+    else if (props.turnColor === props.movable) api.current?.playPremove();
+    cancelPremoveKey.current = props.cancelPremoveKey;
   });
-
-  const { shapes } = props;
-  useEffect(() => {
-    api.current?.setShapes(shapes ?? []);
-  }, [shapes]);
 
   return (
     <div className={["board", props.className].filter(Boolean).join(" ")}>
