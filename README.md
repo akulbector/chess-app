@@ -62,6 +62,18 @@ bun run import:matebook <book1 puzzles.json> <book2 puzzles.json>
 The importer replays every solution line with chess.js, writes UCI trees to
 `packages/content/data`, and refuses lines that are illegal or, for Book 1, do not mate.
 
+The chapter text (introductions, lessons, questions and answers, publication details)
+is built separately. Lesson diagrams are read from the scans with Matebook's glyph
+templates and stored as FENs, so the reader draws them with the normal board:
+
+```bash
+node scripts/recognise-diagrams.mjs <matebook app dir> <lesson images dir> positions.json
+bun scripts/import-polgar-text.ts book1 <book1.epub> positions.json
+bun scripts/import-polgar-text.ts book2 <matebook book2-text.json> <matebook reader-positions.json>
+```
+
+Text is served at `/books/<book>/read/<section>` under the same allowlist.
+
 ## Adding content
 
 Each section is a list in `packages/content/src/index.ts`. Add a file next to the

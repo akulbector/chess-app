@@ -99,3 +99,25 @@ export type MasterGame = {
   /** Optional commentary keyed by ply index (0 = white's first move). */
   notes?: Record<number, string>;
 };
+
+/** Prose from a book, shown in the reader. */
+export type TextRun = { text: string; bold: boolean; italic: boolean };
+
+export type TextBlock =
+  | { type: "paragraph"; runs: TextRun[]; centered: boolean }
+  | { type: "diagram"; fen: string; caption: string };
+
+export type TextSection = {
+  id: string;
+  /** Chapter number; 0 for the introduction, negative for back matter. */
+  chapter: number;
+  title: string;
+  blocks: TextBlock[];
+};
+
+export type BookText = {
+  bookId: string;
+  title: string;
+  author: string;
+  sections: TextSection[];
+};

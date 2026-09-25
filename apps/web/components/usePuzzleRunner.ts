@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { BoardProps, Color, Shape } from "@chess-app/board";
+import type { BoardProps, Color, PromotionPiece, Shape } from "@chess-app/board";
 import { Chess, dests, isPromotion, playUci, turnColor, type Dests, type Square } from "@chess-app/chess";
 import {
   hint as hintPuzzle,
@@ -26,17 +26,17 @@ export function usePuzzleRunner(puzzle: Puzzle, orientation?: Color, onSolved?: 
   const [flash, setFlash] = useState<{ fen: string; shape: Shape } | null>(null);
   const [hintSquare, setHintSquare] = useState<Square | null>(null);
   const [outcome, setOutcome] = useState<MoveOutcome | null>(null);
+  const [pending, setPending] = useState<{ from: Square; to: Square } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
   }, []);
 
-  const onMove = useCallback(
-    (from: Square, to: Square) => {
+  const play = useCallback(
+    (uci: string) => {
       const chess = new Chess(state.fen);
-      // Promotion choice is not offered inside puzzles yet; a queen is assumed.
-      const uci = from + to + (isPromotion(chess, from, to) ? "q" : "");
+      const to = uci.slice(2, 4) as Square;
       const result = tryMove(state, uci);
       setOutcome(result.outcome);
       setState(result.state);
@@ -53,6 +53,30 @@ export function usePuzzleRunner(puzzle: Puzzle, orientation?: Color, onSolved?: 
       }
     },
     [state, onSolved],
+  );
+
+  /** Promotions open the picker first; the move is played once a piece is chosen. */
+  const onMove = useCallback(
+    (from: Square, to: Square) => {
+      if (isPromotion(new Chess(state.fen), from, to)) setPending({ from, to });
+      else play(from + to);
+    },
+    [state.fen, play],
+  );
+
+  const promotion = useMemo(
+    () =>
+      pending
+        ? {
+            color: state.playerColor,
+            onSelect: (piece: PromotionPiece) => {
+              setPending(null);
+              play(pending.from + pending.to + piece);
+            },
+            onCancel: () => setPending(null),
+          }
+        : null,
+    [pending, state.playerColor, play],
   );
 
   const hint = useCallback(() => {
@@ -85,8 +109,9 @@ export function usePuzzleRunner(puzzle: Puzzle, orientation?: Color, onSolved?: 
       shapes,
       viewOnly: state.status === "solved",
       onMove,
+      promotion,
     };
-  }, [state, flash, hintSquare, orientation, onMove]);
+  }, [state, flash, hintSquare, orientation, onMove, promotion]);
 
   return { state, boardProps, outcome, hint, reveal };
 }

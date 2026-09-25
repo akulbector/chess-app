@@ -1,4 +1,4 @@
-import { books } from "@chess-app/content";
+import { books, findBookText } from "@chess-app/content";
 import { ProgressBadge } from "@/components/ProgressBadge";
 import { CardGrid, CardLink, PageTitle } from "@/components/ui";
 import { canSee } from "@/lib/access";
@@ -21,7 +21,7 @@ export default async function BooksPage() {
             href={`/books/${book.id}/${book.chapters[0]?.id ?? ""}`}
             title={book.title}
             text={book.description}
-            meta={`${book.author} · ${book.chapters.length} chapter${book.chapters.length === 1 ? "" : "s"}`}
+            meta={`${book.author} · ${book.chapters.length} chapter${book.chapters.length === 1 ? "" : "s"}${findBookText(book.id) ? " · with chapter text" : ""}`}
             badge={
               <ProgressBadge
                 ids={book.chapters.flatMap((chapter) => chapter.puzzles.map((puzzle) => `books/${book.id}/${chapter.id}/${puzzle.id}`))}

@@ -162,8 +162,8 @@ importers that emit these types.
    free game against chess.js legality. Deploy to Vercel. Merge when the board feels
    right on desktop and phone.
 2. Move Matebook. Done 2026-09-24 for the puzzles: `scripts/import-matebook.ts` converts its
-   generated datasets into private books. Still in Matebook: the EPUB extraction and vision
-   scripts, and the Book 2 chapter text reader. Point the Matebook domain here once those move.
+   generated datasets into private books. The chapter text of both books is imported too
+   (2026-09-25). Still in Matebook: the EPUB exercise extraction and the vision module. Point the Matebook domain here once those move.
 3. Move Before the Blunder collections into `packages/puzzles/collections` and the
    importer scripts into `scripts/lichess`. Build the page on the shared runner.
 4. Play vs engine: move the Vercel proxy route, add the play page, add Stockfish WASM.

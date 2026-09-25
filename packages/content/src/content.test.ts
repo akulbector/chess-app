@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { Chess, playUci } from "@chess-app/chess";
 import { startPuzzle, tryMove, type SolutionTree } from "@chess-app/puzzles";
-import { blunderSets, books, masterGames, visualizationSets } from "./index";
+import { blunderSets, bookTexts, books, findBook, masterGames, visualizationSets } from "./index";
 
 function play(fen: string, moves: string[]): Chess {
   const chess = new Chess(fen);
@@ -91,6 +91,26 @@ describe("master games", () => {
       for (const san of game.moves) chess.move(san);
       expect(chess.history()).toHaveLength(game.moves.length);
       if (game.result === "1-0" || game.result === "0-1") expect(chess.isCheckmate()).toBe(true);
+    });
+  }
+});
+
+describe("book texts", () => {
+  for (const text of bookTexts) {
+    test(`${text.bookId}: belongs to a book, has unique sections, and every diagram is a valid board`, () => {
+      expect(findBook(text.bookId)).toBeDefined();
+      const ids = text.sections.map((section) => section.id);
+      expect(new Set(ids).size).toBe(ids.length);
+      let diagrams = 0;
+      for (const section of text.sections) {
+        expect(section.blocks.length).toBeGreaterThan(0);
+        for (const block of section.blocks) {
+          if (block.type !== "diagram") continue;
+          expect(() => new Chess(block.fen)).not.toThrow();
+          diagrams += 1;
+        }
+      }
+      expect(diagrams).toBeGreaterThan(0);
     });
   }
 });

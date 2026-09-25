@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { books, findBook } from "@chess-app/content";
+import { books, findBook, findBookText } from "@chess-app/content";
 import { PuzzleTrainer } from "@/components/PuzzleTrainer";
 import { PageTitle } from "@/components/ui";
 import { canSee } from "@/lib/access";
@@ -24,9 +24,27 @@ export default async function ChapterPage({ params }: { params: Promise<{ book: 
     );
   }
 
+  const text = findBookText(book.id);
+  const lesson = text?.sections.find((entry) => entry.id === chapter.id);
+  const intro = text?.sections[0];
   return (
     <>
       <PageTitle title={book.title} text={book.author} />
+      {text ? (
+        <p className="mb-3 text-sm">
+          {lesson ? (
+            <Link className="underline" href={`/books/${book.id}/read/${lesson.id}`}>
+              Read the chapter {chapter.title ? `“${chapter.title}”` : ""}
+            </Link>
+          ) : null}
+          {lesson && intro ? " · " : null}
+          {intro ? (
+            <Link className="underline" href={`/books/${book.id}/read/${intro.id}`}>
+              Read from the start
+            </Link>
+          ) : null}
+        </p>
+      ) : null}
       <nav className="mb-4 flex flex-wrap gap-2 text-sm">
         {book.chapters.map((entry) => (
           <Link

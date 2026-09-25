@@ -1,16 +1,20 @@
-import type { BlunderSet, MasterGame, PuzzleBook, VisualizationSet } from "@chess-app/puzzles";
+import type { BlunderSet, BookText, MasterGame, PuzzleBook, VisualizationSet } from "@chess-app/puzzles";
 import { openingTraps } from "./blunders/opening-traps";
 import { polgarBook1, polgarBook2 } from "./books/polgar";
+import { polgarText1, polgarText2 } from "./books/polgar-text";
 import { starterCheckmates } from "./books/starter-checkmates";
 import { operaGame } from "./games/opera-game";
 import { shortMates } from "./visualization/short-mates";
 
 export const books: PuzzleBook[] = [starterCheckmates, polgarBook1, polgarBook2];
+/** Chapter text for books that have it, keyed by book id. */
+export const bookTexts: BookText[] = [polgarText1, polgarText2];
 export const blunderSets: BlunderSet[] = [openingTraps];
 export const visualizationSets: VisualizationSet[] = [shortMates];
 export const masterGames: MasterGame[] = [operaGame];
 
 export const findBook = (id: string) => books.find((book) => book.id === id);
+export const findBookText = (bookId: string) => bookTexts.find((text) => text.bookId === bookId);
 export const findBlunderSet = (id: string) => blunderSets.find((set) => set.id === id);
 export const findVisualizationSet = (id: string) => visualizationSets.find((set) => set.id === id);
 export const findMasterGame = (id: string) => masterGames.find((game) => game.id === id);
