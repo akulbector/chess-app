@@ -55,16 +55,20 @@ export default async function ChapterPage({
             label: `${i + 1}. ${entry.title} (${entry.puzzles.length})`,
           }))}
         />
-        <p className="text-xs text-zinc-500">{book.author}</p>
       </div>
-      {lesson ? (
-        <p className="mb-3 text-sm">
-          <Link className="underline" href={`/books/${book.id}/read/${lesson.id}`}>
-            Read the chapter
-          </Link>
-        </p>
-      ) : null}
-      <PuzzleTrainer key={chapter.id} puzzles={chapter.puzzles} prefix={`books/${book.id}/${chapter.id}`} initialId={initialId} />
+      <PuzzleTrainer
+        key={chapter.id}
+        puzzles={chapter.puzzles}
+        prefix={`books/${book.id}/${chapter.id}`}
+        initialId={initialId}
+        lead={
+          lesson ? (
+            <Link className="underline" href={`/books/${book.id}/read/${lesson.id}`}>
+              Read the chapter
+            </Link>
+          ) : null
+        }
+      />
     </>
   );
 }

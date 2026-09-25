@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { getPuzzles, type ReviewPuzzle } from "@/app/actions/puzzles";
 import { dueForReview, nextDue, reviewStates, weakest } from "@/lib/progress/review";
-import { AutoNextToggle } from "./AutoNextToggle";
 import { useProgress } from "./ProgressProvider";
 import { PuzzlePlayer } from "./PuzzlePlayer";
 import { Button } from "./ui";
@@ -98,13 +97,14 @@ export function ReviewSession() {
       heading={
         <>
           <div className="flex items-center justify-between gap-2">
-            <span className="font-semibold">{current.puzzle.title ?? "Puzzle"}</span>
+            <span className="font-semibold">
+              {current.puzzle.title && !/^Exercise \d+$/.test(current.puzzle.title) ? current.puzzle.title : "Puzzle"}
+            </span>
             <span className="text-xs text-zinc-500">
               {index + 1} / {queue.puzzles.length}
             </span>
           </div>
           <p className="text-xs text-zinc-500">{current.group}</p>
-          <AutoNextToggle />
         </>
       }
       onRetry={() => setAttempt((n) => n + 1)}

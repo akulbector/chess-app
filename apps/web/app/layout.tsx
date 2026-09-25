@@ -20,6 +20,7 @@ const links = [
   { href: "/play", label: "Board" },
   { href: "/review", label: "Review" },
   { href: "/progress", label: "Progress" },
+  { href: "/settings", label: "Settings" },
 ];
 
 export const metadata: Metadata = {

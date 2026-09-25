@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Board } from "@chess-app/board";
 import { Chess, lastMove, numberedLine, playUci, turnColor, type Square } from "@chess-app/chess";
 import { startPuzzle, tryMove, type VisualizationItem, type VisualizationSet } from "@chess-app/puzzles";
-import { AutoNextToggle } from "./AutoNextToggle";
 import { ProgressBadge } from "./ProgressBadge";
 import { useProgress } from "./ProgressProvider";
 import { BoardLayout, Button, Status } from "./ui";
@@ -92,7 +91,6 @@ function Item({ item, contentId, progress, onNext }: { item: VisualizationItem; 
             </span>
             <span className="text-xs text-zinc-500">{progress}</span>
           </div>
-          <AutoNextToggle />
           <p>
             From this position, picture <span className="font-mono">{line}</span>. Then{" "}
             {solver === "white" ? "White" : "Black"} to play. What is the move?

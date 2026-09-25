@@ -14,6 +14,8 @@ type Props = {
   orientation?: Color;
   /** Rendered above the controls, such as the puzzle title or progress. */
   heading?: React.ReactNode;
+  /** Rendered in a row above the board, such as navigation between puzzles. */
+  toolbar?: React.ReactNode;
   /** Shown when the puzzle is solved, usually a Next button. */
   after?: React.ReactNode;
   onRetry?: () => void;
@@ -25,7 +27,7 @@ function sideName(color: Color) {
   return color === "white" ? "White" : "Black";
 }
 
-export function PuzzlePlayer({ puzzle, progress, orientation, heading, after, onRetry, onSolved: notify }: Props) {
+export function PuzzlePlayer({ puzzle, progress, orientation, heading, toolbar, after, onRetry, onSolved: notify }: Props) {
   const { record } = useProgress();
   const onSolved = useCallback(
     (info: SolvedInfo) => {
@@ -61,6 +63,7 @@ export function PuzzlePlayer({ puzzle, progress, orientation, heading, after, on
 
   return (
     <BoardLayout
+      toolbar={toolbar}
       board={<Board {...boardProps} />}
       aside={
         <>

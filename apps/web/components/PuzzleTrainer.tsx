@@ -1,16 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Puzzle } from "@chess-app/puzzles";
 import { isDone, type Attempt } from "@/lib/progress/types";
-import { AutoNextToggle } from "./AutoNextToggle";
 import { ProgressBadge } from "./ProgressBadge";
 import { useProgress } from "./ProgressProvider";
 import { PuzzlePlayer } from "./PuzzlePlayer";
 import { Button } from "./ui";
 import { useAutoNext } from "./useAutoNext";
 
-type Props = { puzzles: Puzzle[]; prefix: string; initialId?: string };
+type Props = { puzzles: Puzzle[]; prefix: string; initialId?: string; /** Shown left of the puzzle menu, above the board. */ lead?: ReactNode };
 
 /** The requested puzzle, else the first one not yet done, else the first. */
 function startIndex(puzzles: Puzzle[], prefix: string, attempts: Attempt[], initialId?: string): number {
@@ -27,14 +26,19 @@ function startIndex(puzzles: Puzzle[], prefix: string, attempts: Attempt[], init
  * list; `initialId` opens a given puzzle, for links from the progress page. Waits for
  * saved progress so the chapter can open at the first puzzle without a check mark.
  */
-export function PuzzleTrainer({ puzzles, prefix, initialId }: Props) {
+export function PuzzleTrainer({ puzzles, prefix, initialId, lead }: Props) {
   const { attempts, loading } = useProgress();
   if (puzzles.length === 0) return <p>No puzzles here yet.</p>;
   if (loading) return <p className="text-sm text-zinc-500">Loading progress.</p>;
-  return <Trainer puzzles={puzzles} prefix={prefix} start={startIndex(puzzles, prefix, attempts, initialId)} />;
+  return <Trainer puzzles={puzzles} prefix={prefix} start={startIndex(puzzles, prefix, attempts, initialId)} lead={lead} />;
 }
 
-function Trainer({ puzzles, prefix, start }: { puzzles: Puzzle[]; prefix: string; start: number }) {
+/** Titles the importer generates carry no information beyond the number, which the menu shows. */
+function shownTitle(puzzle: Puzzle): string | undefined {
+  return puzzle.title && !/^Exercise \d+$/.test(puzzle.title) ? puzzle.title : undefined;
+}
+
+function Trainer({ puzzles, prefix, start, lead }: { puzzles: Puzzle[]; prefix: string; start: number; lead?: ReactNode }) {
   const { attempts } = useProgress();
   const [index, setIndex] = useState(start);
   const [attempt, setAttempt] = useState(0);
@@ -50,13 +54,9 @@ function Trainer({ puzzles, prefix, start }: { puzzles: Puzzle[]; prefix: string
       onSolved={() => {
         if (!last) schedule(() => setIndex(index + 1));
       }}
-      heading={
+      toolbar={
         <>
-        <div className="flex items-center justify-between gap-2">
-          <span className="flex items-center gap-2 font-semibold">
-            {puzzle.title ?? `Puzzle ${index + 1}`}
-            <ProgressBadge ids={[`${prefix}/${puzzle.id}`]} />
-          </span>
+          <span>{lead}</span>
           <label className="text-xs text-zinc-500">
             <select
               aria-label="Jump to puzzle"
@@ -76,9 +76,13 @@ function Trainer({ puzzles, prefix, start }: { puzzles: Puzzle[]; prefix: string
               })}
             </select>
           </label>
-        </div>
-        <AutoNextToggle />
         </>
+      }
+      heading={
+        <div className="flex items-center gap-2 font-semibold">
+          {shownTitle(puzzle)}
+          <ProgressBadge ids={[`${prefix}/${puzzle.id}`]} />
+        </div>
       }
       onRetry={() => setAttempt((n) => n + 1)}
       after={

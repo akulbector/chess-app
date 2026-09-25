@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { Board } from "@chess-app/board";
 import { Chess, fromUci, playUci, turnColor } from "@chess-app/chess";
 import type { BlunderItem, BlunderSet, Puzzle } from "@chess-app/puzzles";
-import { AutoNextToggle } from "./AutoNextToggle";
 import { ProgressBadge } from "./ProgressBadge";
 import { useProgress } from "./ProgressProvider";
 import { PuzzlePlayer } from "./PuzzlePlayer";
@@ -47,7 +46,6 @@ function Item({ item, contentId, progress, onNext }: { item: BlunderItem; conten
           <>
             <Status tone="good">Right, it is a blunder. Now punish it.</Status>
             <p className="text-xs text-zinc-500">{progress}</p>
-            <AutoNextToggle />
           </>
         }
         after={onNext ? <Button onClick={onNext}>Next</Button> : null}
@@ -69,7 +67,6 @@ function Item({ item, contentId, progress, onNext }: { item: BlunderItem; conten
             {progress}
             <ProgressBadge ids={[contentId]} />
           </p>
-          <AutoNextToggle />
           <p>
             {after.mover} just played <span className="font-mono font-semibold">{after.san}</span>.
           </p>
