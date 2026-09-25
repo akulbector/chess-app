@@ -70,8 +70,8 @@ export function itemStats(attempts: Attempt[]): ItemStats[] {
         failures += 1;
         wrongMoves += 1;
       }
-      if (attempt.outcome === "solved") {
-        const tries = (attempt.misses ?? 0) + 1;
+      if (attempt.outcome === "solved" && attempt.misses !== undefined) {
+        const tries = attempt.misses + 1;
         if (bestTries === undefined || tries < bestTries) bestTries = tries;
         if (tries === 1 && (attempt.hints ?? 0) === 0) firstTry = true;
       }

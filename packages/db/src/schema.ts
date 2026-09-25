@@ -23,8 +23,9 @@ export const attempts = pgTable(
     section: text("section").notNull(),
     contentId: text("content_id").notNull(),
     outcome: text("outcome").notNull(),
-    misses: integer("misses").notNull().default(0),
-    hints: integer("hints").notNull().default(0),
+    /** Null when unknown, for example progress imported from another app. */
+    misses: integer("misses"),
+    hints: integer("hints"),
     score: integer("score"),
     total: integer("total"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),

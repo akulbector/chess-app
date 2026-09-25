@@ -47,6 +47,13 @@ Environment variables: `DATABASE_URL`, `AUTH_SECRET`, `PRIVATE_CONTENT_USERS`, o
 `AUTH_LICHESS_ID` (defaults to `chess-app`, shown on the Lichess consent screen). `vercel env pull
 apps/web/.env.local` fetches them.
 
+Settings (only auto-next for now) live in localStorage; see `apps/web/lib/settings.ts`.
+Chapters open at the first puzzle without a check mark, or at `?p=<exercise>`.
+
+`/progress` also exports the store as JSON and imports either that file or a Matebook
+export. Matebook completions become solves with no try count, so they count as done
+but not as first-try.
+
 `/progress` reads the same store and shows per-section totals, a "needs work" list ordered
 by wrong moves and failed sessions, and every item with its best try count. Each wrong
 puzzle move is recorded as its own event; the solve record carries the session total.

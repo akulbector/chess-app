@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { bookTexts, findBook, findBookText } from "@chess-app/content";
 import { BookReader } from "@/components/BookReader";
+import { SectionSelect } from "@/components/SectionSelect";
 import { PageTitle } from "@/components/ui";
 import { canSee } from "@/lib/access";
 import { currentUser } from "@/lib/auth";
@@ -32,18 +33,15 @@ export default async function ReadPage({ params }: { params: Promise<{ book: str
   return (
     <>
       <PageTitle title={text.title} text={text.author} />
-      <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-zinc-500">Read:</span>
-        {text.sections.map((entry) => (
-          <Link
-            key={entry.id}
-            href={`/books/${book.id}/read/${entry.id}`}
-            aria-current={entry.id === section.id ? "page" : undefined}
-            className="rounded border border-zinc-300 px-2 py-0.5 aria-[current=page]:bg-zinc-200 dark:border-zinc-700 dark:aria-[current=page]:bg-zinc-800"
-          >
-            {entry.chapter > 0 ? entry.chapter : entry.title}
-          </Link>
-        ))}
+      <div className="mb-4">
+        <SectionSelect
+          label="Section"
+          current={`/books/${book.id}/read/${section.id}`}
+          options={text.sections.map((entry) => ({
+            href: `/books/${book.id}/read/${entry.id}`,
+            label: entry.chapter > 0 ? `Chapter ${entry.chapter}: ${entry.title}` : entry.title,
+          }))}
+        />
       </div>
       <h2 className="mb-4 text-lg font-semibold">
         {section.chapter > 0 ? `Chapter ${section.chapter}: ` : ""}

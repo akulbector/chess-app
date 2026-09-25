@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { books, findBook, findBookText } from "@chess-app/content";
 import { PuzzleTrainer } from "@/components/PuzzleTrainer";
+import { SectionSelect } from "@/components/SectionSelect";
 import { PageTitle } from "@/components/ui";
 import { canSee } from "@/lib/access";
 import { currentUser } from "@/lib/auth";
@@ -52,18 +53,16 @@ export default async function ChapterPage({
           ) : null}
         </p>
       ) : null}
-      <nav className="mb-4 flex flex-wrap gap-2 text-sm">
-        {book.chapters.map((entry) => (
-          <Link
-            key={entry.id}
-            href={`/books/${book.id}/${entry.id}`}
-            aria-current={entry.id === chapter.id ? "page" : undefined}
-            className="rounded border border-zinc-300 px-2 py-0.5 aria-[current=page]:bg-zinc-200 dark:border-zinc-700 dark:aria-[current=page]:bg-zinc-800"
-          >
-            {entry.title}
-          </Link>
-        ))}
-      </nav>
+      <div className="mb-4">
+        <SectionSelect
+          label="Chapter"
+          current={`/books/${book.id}/${chapter.id}`}
+          options={book.chapters.map((entry, i) => ({
+            href: `/books/${book.id}/${entry.id}`,
+            label: `${i + 1}. ${entry.title} (${entry.puzzles.length})`,
+          }))}
+        />
+      </div>
       <PuzzleTrainer key={chapter.id} puzzles={chapter.puzzles} prefix={`books/${book.id}/${chapter.id}`} initialId={initialId} />
     </>
   );

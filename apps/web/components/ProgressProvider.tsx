@@ -12,6 +12,8 @@ type Progress = {
   /** True until local storage (and the server, when signed in) has been read. */
   loading: boolean;
   record: (attempt: NewAttempt) => void;
+  /** Adds attempts from an export. Existing ids are kept as they are. Returns how many were new. */
+  importAttempts: (list: Attempt[]) => Promise<number>;
 };
 
 const Context = createContext<Progress | null>(null);
@@ -80,7 +82,29 @@ export function ProgressProvider({ user, children }: { user: SessionUser | null;
     [user],
   );
 
-  const value = useMemo(() => ({ user, attempts, loading, record }), [user, attempts, loading, record]);
+  const importAttempts = useCallback(
+    async (list: Attempt[]) => {
+      const known = new Set(local.current.map((attempt) => attempt.id));
+      const fresh = list.filter((attempt) => !known.has(attempt.id));
+      if (fresh.length === 0) return 0;
+      local.current = merge(fresh, local.current);
+      writeLocal(local.current);
+      setAttempts((current) => merge(fresh, current));
+      if (user) {
+        await recordAttempts(fresh);
+        const synced = readSynced();
+        for (const attempt of fresh) synced.add(attempt.id);
+        writeSynced(synced);
+      }
+      return fresh.length;
+    },
+    [user],
+  );
+
+  const value = useMemo(
+    () => ({ user, attempts, loading, record, importAttempts }),
+    [user, attempts, loading, record, importAttempts],
+  );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 

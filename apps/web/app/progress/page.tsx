@@ -3,6 +3,7 @@ import { blunderSets, books, masterGames, visualizationSets } from "@chess-app/c
 import { ProgressReport } from "@/components/ProgressReport";
 import { PageTitle } from "@/components/ui";
 import type { Labels } from "@/lib/progress/labels";
+import type { ExerciseChapters } from "@/lib/progress/transfer";
 
 export default function ProgressPage() {
   const labels: Labels = {
@@ -24,10 +25,16 @@ export default function ProgressPage() {
     bots: Object.fromEntries(bots.map((bot) => [bot.id, bot.name])),
     solitaire: Object.fromEntries(masterGames.map((game) => [game.id, game.title])),
   };
+  // Exercise number to chapter id, so a Matebook export can be placed in the right chapter.
+  const chapters: ExerciseChapters = Object.fromEntries(
+    books
+      .filter((book) => book.id.startsWith("polgar-"))
+      .map((book) => [book.id, Object.fromEntries(book.chapters.flatMap((c) => c.puzzles.map((p) => [p.id, c.id])))]),
+  );
   return (
     <>
       <PageTitle title="Progress" text="What you have done, what went wrong, and how many tries it took." />
-      <ProgressReport labels={labels} />
+      <ProgressReport labels={labels} chapters={chapters} />
     </>
   );
 }

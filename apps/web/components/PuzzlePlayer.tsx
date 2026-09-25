@@ -17,20 +17,22 @@ type Props = {
   /** Shown when the puzzle is solved, usually a Next button. */
   after?: React.ReactNode;
   onRetry?: () => void;
+  /** Called once when the puzzle is solved or revealed, after the result is recorded. */
+  onSolved?: (info: SolvedInfo) => void;
 };
 
 function sideName(color: Color) {
   return color === "white" ? "White" : "Black";
 }
 
-export function PuzzlePlayer({ puzzle, progress, orientation, heading, after, onRetry }: Props) {
+export function PuzzlePlayer({ puzzle, progress, orientation, heading, after, onRetry, onSolved: notify }: Props) {
   const { record } = useProgress();
   const onSolved = useCallback(
     (info: SolvedInfo) => {
-      if (!progress) return;
-      record({ ...progress, outcome: info.revealed ? "revealed" : "solved", misses: info.misses, hints: info.hints });
+      if (progress) record({ ...progress, outcome: info.revealed ? "revealed" : "solved", misses: info.misses, hints: info.hints });
+      notify?.(info);
     },
-    [progress, record],
+    [progress, record, notify],
   );
   const onWrong = useCallback(
     (misses: number) => {

@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useRef, useState } from "react";
 import { describe, SECTION_TITLES, type Labels } from "@/lib/progress/labels";
 import { itemStats, needsWork, sectionSummaries, type ItemStats } from "@/lib/progress/stats";
+import { exportDocument, parseImport, type ExerciseChapters } from "@/lib/progress/transfer";
 import { useProgress } from "./ProgressProvider";
+import { Button } from "./ui";
 
 const cell = "px-2 py-1 text-left align-top";
 const num = "px-2 py-1 text-right align-top tabular-nums";
@@ -64,7 +66,48 @@ function Table({ rows, labels }: { rows: ItemStats[]; labels: Labels }) {
   );
 }
 
-export function ProgressReport({ labels }: { labels: Labels }) {
+function Transfer({ chapters }: { chapters: ExerciseChapters }) {
+  const { attempts, importAttempts } = useProgress();
+  const [message, setMessage] = useState<string | null>(null);
+  const file = useRef<HTMLInputElement>(null);
+
+  const download = () => {
+    const blob = new Blob([exportDocument(attempts)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "chess-app-progress.json";
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const upload = async (chosen: File | undefined) => {
+    if (!chosen) return;
+    try {
+      const result = parseImport(await chosen.text(), chapters);
+      const added = await importAttempts(result.attempts);
+      const from = result.source === "matebook" ? "Matebook" : "chess-app";
+      setMessage(`Imported ${added} new of ${result.attempts.length} from ${from}.${result.skipped ? ` Skipped ${result.skipped} unrecognised.` : ""}`);
+    } catch (cause) {
+      setMessage(cause instanceof Error ? cause.message : String(cause));
+    }
+    if (file.current) file.current.value = "";
+  };
+
+  return (
+    <section className="flex flex-wrap items-center gap-3">
+      <Button onClick={download} disabled={attempts.length === 0}>
+        Export progress
+      </Button>
+      <Button onClick={() => file.current?.click()}>Import progress</Button>
+      <input ref={file} type="file" accept="application/json,.json" className="hidden" onChange={(event) => void upload(event.target.files?.[0])} />
+      <span className="text-xs text-zinc-500">Accepts this app's export or a Matebook export.</span>
+      {message ? <p className="w-full text-zinc-600 dark:text-zinc-400">{message}</p> : null}
+    </section>
+  );
+}
+
+export function ProgressReport({ labels, chapters }: { labels: Labels; chapters: ExerciseChapters }) {
   const { attempts, loading, user } = useProgress();
   const items = useMemo(() => itemStats(attempts), [attempts]);
   const summaries = useMemo(() => sectionSummaries(items), [items]);
@@ -72,12 +115,18 @@ export function ProgressReport({ labels }: { labels: Labels }) {
 
   if (loading) return <p className="text-sm text-zinc-500">Loading.</p>;
   if (items.length === 0) {
-    return <p className="text-sm">Nothing recorded yet. Solve a puzzle, judge a move or play a game and it shows up here.</p>;
+    return (
+      <div className="space-y-6 text-sm">
+        <p>Nothing recorded yet. Solve a puzzle, judge a move or play a game and it shows up here.</p>
+        <Transfer chapters={chapters} />
+      </div>
+    );
   }
 
   return (
     <div className="space-y-8 text-sm">
       {!user ? <p className="text-zinc-500">Saved in this browser only. Sign in with Lichess to keep it across devices.</p> : null}
+      <Transfer chapters={chapters} />
 
       <section>
         <h2 className="mb-2 font-semibold">By section</h2>

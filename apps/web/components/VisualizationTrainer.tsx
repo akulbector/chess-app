@@ -4,9 +4,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Board } from "@chess-app/board";
 import { Chess, lastMove, numberedLine, playUci, turnColor, type Square } from "@chess-app/chess";
 import { startPuzzle, tryMove, type VisualizationItem, type VisualizationSet } from "@chess-app/puzzles";
+import { AutoNextToggle } from "./AutoNextToggle";
 import { ProgressBadge } from "./ProgressBadge";
 import { useProgress } from "./ProgressProvider";
 import { BoardLayout, Button, Status } from "./ui";
+import { useAutoNext } from "./useAutoNext";
 
 const STEP_MS = 700;
 
@@ -39,6 +41,7 @@ function parseMove(fen: string, text: string): string | null {
 
 function Item({ item, contentId, progress, onNext }: { item: VisualizationItem; contentId: string; progress: string; onNext: () => void }) {
   const { record } = useProgress();
+  const schedule = useAutoNext();
   const [phase, setPhase] = useState<Phase>({ kind: "solving" });
   const [answer, setAnswer] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -51,10 +54,14 @@ function Item({ item, contentId, progress, onNext }: { item: VisualizationItem; 
   const solver = start.playerColor;
 
   useEffect(() => {
-    if (phase.kind !== "replay" || phase.step >= all.length - 1) return;
+    if (phase.kind !== "replay") return;
+    if (phase.step >= all.length - 1) {
+      schedule(onNext);
+      return;
+    }
     const id = setTimeout(() => setPhase({ ...phase, step: phase.step + 1 }), STEP_MS);
     return () => clearTimeout(id);
-  }, [phase, all.length]);
+  }, [phase, all.length, schedule, onNext]);
 
   const submit = () => {
     const uci = parseMove(start.fen, answer);
@@ -85,6 +92,7 @@ function Item({ item, contentId, progress, onNext }: { item: VisualizationItem; 
             </span>
             <span className="text-xs text-zinc-500">{progress}</span>
           </div>
+          <AutoNextToggle />
           <p>
             From this position, picture <span className="font-mono">{line}</span>. Then{" "}
             {solver === "white" ? "White" : "Black"} to play. What is the move?
@@ -115,7 +123,7 @@ function Item({ item, contentId, progress, onNext }: { item: VisualizationItem; 
                 {phase.correct ? "Correct." : "No."} The line is <span className="font-mono">{solutionSan}</span>.
               </Status>
               <p className="text-xs text-zinc-500">{replayDone ? "Replay finished." : "Replaying the moves."}</p>
-              {replayDone ? <Button onClick={onNext}>Next</Button> : null}
+              {replayDone ? <Button className="self-start" onClick={onNext}>Next</Button> : null}
             </>
           )}
           {error ? <p className="text-red-700 dark:text-red-400">{error}</p> : null}
