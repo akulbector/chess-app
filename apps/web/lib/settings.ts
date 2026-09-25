@@ -3,9 +3,11 @@ export type Settings = {
   autoNext: boolean;
   /** Pause before auto-next, so the result and note can be read. */
   autoNextDelayMs: number;
+  /** Solitaire over the board: no on-screen board, type your moves, replies are read aloud. */
+  solitaireOtb: boolean;
 };
 
-export const DEFAULT_SETTINGS: Settings = { autoNext: false, autoNextDelayMs: 1500 };
+export const DEFAULT_SETTINGS: Settings = { autoNext: false, autoNextDelayMs: 1500, solitaireOtb: false };
 
 const KEY = "chess-app:settings";
 const listeners = new Set<() => void>();

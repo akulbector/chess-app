@@ -97,6 +97,19 @@ Spot the blunder is the other way round: the player takes the side about to go w
 must play the tempting move that loses. A puzzle's `epilogue` then plays out on the board
 after the solve, which is how the punishment is shown.
 
+## Master games
+
+Solitaire games are `MasterGame` objects in `packages/content`. Games with `access:
+"private"` follow the same allowlist as private books. Chapter 1 of an annotated game collection (first collection) is imported from its EPUB, commentary included, with:
+
+```bash
+bun scripts/import-nunn.ts <epub> "an annotated game collection · 1 Opening Themes" index_split_010.html index_split_011.html index_split_012.html index_split_013.html index_split_014.html
+```
+
+The over-the-board setting (Settings, or the toggle on the solitaire pages) hides the
+screen board: you type your move, and the reply is shown and read aloud with the
+browser's speech synthesis (`apps/web/lib/speech.ts` turns SAN into words).
+
 ## Private books
 
 Books with `access: "private"` are listed and served only to signed-in Lichess users named

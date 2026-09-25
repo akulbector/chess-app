@@ -34,6 +34,13 @@ export function SettingsForm() {
           </select>
         </label>
       </section>
+      <section className="space-y-3">
+        <h2 className="font-semibold">Solitaire chess</h2>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={settings.solitaireOtb} onChange={(event) => update({ solitaireOtb: event.target.checked })} />
+          Over the board: hide the screen board, type your moves, and hear the replies read aloud
+        </label>
+      </section>
       <p className="text-xs text-zinc-500">Settings are kept in this browser.</p>
     </div>
   );

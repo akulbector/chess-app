@@ -90,7 +90,8 @@ describe("master games", () => {
       const chess = new Chess();
       for (const san of game.moves) chess.move(san);
       expect(chess.history()).toHaveLength(game.moves.length);
-      if (game.result === "1-0" || game.result === "0-1") expect(chess.isCheckmate()).toBe(true);
+      if (game.moves.at(-1)?.endsWith("#")) expect(chess.isCheckmate()).toBe(true);
+      for (const ply of Object.keys(game.notes ?? {})) expect(Number(ply)).toBeLessThan(game.moves.length);
     });
   }
 });

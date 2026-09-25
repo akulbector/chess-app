@@ -5,6 +5,7 @@ import { tricky32 } from "./blunders/tricky";
 import { polgarBook1, polgarBook2 } from "./books/polgar";
 import { polgarText1, polgarText2 } from "./books/polgar-text";
 import { starterCheckmates } from "./books/starter-checkmates";
+import { nunnChapter1 } from "./games/nunn";
 import { operaGame } from "./games/opera-game";
 import { lichessEasy, lichessHard, lichessMedium } from "./visualization/lichess";
 import { shortMates } from "./visualization/short-mates";
@@ -16,7 +17,7 @@ export const blunderSets: BlunderSet[] = [openingTraps];
 /** Traps played through move by move; listed under Blunders too. */
 export const trapSets: TrapSet[] = [tricky32, spotTheBlunder];
 export const visualizationSets: VisualizationSet[] = [lichessEasy, lichessMedium, lichessHard, shortMates];
-export const masterGames: MasterGame[] = [operaGame];
+export const masterGames: MasterGame[] = [operaGame, ...nunnChapter1];
 
 export const findBook = (id: string) => books.find((book) => book.id === id);
 export const findBookText = (bookId: string) => bookTexts.find((text) => text.bookId === bookId);

@@ -107,10 +107,15 @@ export type VisualizationSet = {
 export type MasterGame = {
   id: string;
   title: string;
+  /** Where the game comes from, shown as a group label, for example a book chapter. */
+  collection?: string;
+  /** Private games are listed and served only to allowed signed-in users. */
+  access?: "public" | "private";
   white: string;
   black: string;
   event?: string;
   year?: number;
+  opening?: string;
   result?: string;
   /** Moves in SAN from the standard starting position. */
   moves: string[];

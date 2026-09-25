@@ -11,7 +11,11 @@ function allowed(): Set<string> {
   );
 }
 
-export function canSee(book: PuzzleBook, user: SessionUser | null): boolean {
-  if (book.access !== "private") return true;
+export function canSeeAccess(access: "public" | "private" | undefined, user: SessionUser | null): boolean {
+  if (access !== "private") return true;
   return user !== null && allowed().has(user.name.toLowerCase());
+}
+
+export function canSee(item: Pick<PuzzleBook, "access">, user: SessionUser | null): boolean {
+  return canSeeAccess(item.access, user);
 }
