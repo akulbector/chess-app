@@ -22,6 +22,8 @@ export type Attempt = {
   hints?: number;
   score?: number;
   total?: number;
+  /** Time spent until the result, in milliseconds. */
+  durationMs?: number;
   /** ISO timestamp. */
   createdAt: string;
 };

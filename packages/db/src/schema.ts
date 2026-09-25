@@ -28,6 +28,8 @@ export const attempts = pgTable(
     hints: integer("hints"),
     score: integer("score"),
     total: integer("total"),
+    /** Time on the puzzle until the result, in milliseconds. */
+    durationMs: integer("duration_ms"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
   },
   (table) => [

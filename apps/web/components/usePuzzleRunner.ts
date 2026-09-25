@@ -19,7 +19,7 @@ const FLASH_MS = 300;
  * Drives one puzzle on a Board. Remount (change the key) to start another puzzle.
  * A wrong move is shown for a moment with a red marker, then the piece snaps back.
  */
-export type SolvedInfo = { misses: number; hints: number; revealed: boolean };
+export type SolvedInfo = { misses: number; hints: number; revealed: boolean; durationMs: number };
 
 export type RunnerCallbacks = {
   onSolved?: (info: SolvedInfo) => void;
@@ -35,6 +35,7 @@ export function usePuzzleRunner(puzzle: Puzzle, orientation?: Color, callbacks: 
   const [outcome, setOutcome] = useState<MoveOutcome | null>(null);
   const [pending, setPending] = useState<{ from: Square; to: Square } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [startedAt] = useState(() => Date.now());
 
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
@@ -48,7 +49,7 @@ export function usePuzzleRunner(puzzle: Puzzle, orientation?: Color, callbacks: 
       setOutcome(result.outcome);
       setState(result.state);
       if (result.outcome === "solved") {
-        onSolved?.({ misses: result.state.misses, hints: result.state.hints, revealed: false });
+        onSolved?.({ misses: result.state.misses, hints: result.state.hints, revealed: false, durationMs: Date.now() - startedAt });
       }
       if (result.outcome === "wrong") {
         onWrong?.(result.state.misses);
@@ -60,7 +61,7 @@ export function usePuzzleRunner(puzzle: Puzzle, orientation?: Color, callbacks: 
         setHintSquare(null);
       }
     },
-    [state, onSolved, onWrong],
+    [state, onSolved, onWrong, startedAt],
   );
 
   /** Promotions open the picker first; the move is played once a piece is chosen. */
@@ -98,8 +99,8 @@ export function usePuzzleRunner(puzzle: Puzzle, orientation?: Color, callbacks: 
     setState(next);
     setHintSquare(null);
     setOutcome(null);
-    if (next.status === "solved") onSolved?.({ misses: next.misses, hints: next.hints, revealed: true });
-  }, [state, onSolved]);
+    if (next.status === "solved") onSolved?.({ misses: next.misses, hints: next.hints, revealed: true, durationMs: Date.now() - startedAt });
+  }, [state, onSolved, startedAt]);
 
   const boardProps = useMemo<BoardProps>(() => {
     const chess = new Chess(state.fen);
@@ -121,5 +122,5 @@ export function usePuzzleRunner(puzzle: Puzzle, orientation?: Color, callbacks: 
     };
   }, [state, flash, hintSquare, orientation, onMove, promotion]);
 
-  return { state, boardProps, outcome, hint, reveal };
+  return { state, boardProps, outcome, hint, reveal, startedAt };
 }

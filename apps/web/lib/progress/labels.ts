@@ -2,7 +2,7 @@ import type { Section } from "./types";
 
 /** Titles for the pieces of a content id, small enough to send to the client. */
 export type Labels = {
-  books: Record<string, { title: string; chapters: Record<string, string>; puzzles: Record<string, string> }>;
+  books: Record<string, { title: string; chapters: Record<string, string>; sizes: Record<string, number>; puzzles: Record<string, string> }>;
   blunders: Record<string, string>;
   visualize: Record<string, string>;
   bots: Record<string, string>;

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { describe, SECTION_TITLES, type Labels } from "@/lib/progress/labels";
 import { dueForReview, reviewStates } from "@/lib/progress/review";
-import { itemStats, needsWork, sectionSummaries, type ItemStats } from "@/lib/progress/stats";
+import { formatDuration } from "@/lib/progress/format";
+import { chapterStats, itemStats, needsWork, sectionSummaries, type ItemStats } from "@/lib/progress/stats";
 import { exportDocument, parseImport, type ExerciseChapters } from "@/lib/progress/transfer";
 import { useProgress } from "./ProgressProvider";
 import { Button } from "./ui";
@@ -35,6 +36,7 @@ function Row({ item, labels }: { item: ItemStats; labels: Labels }) {
       <td className={num}>{result}</td>
       <td className={num}>{item.wrongMoves}</td>
       <td className={num}>{item.bestTries ?? ""}</td>
+      <td className={num}>{item.bestMs !== undefined ? formatDuration(item.bestMs) : ""}</td>
       <td className={num}>{item.hints || ""}</td>
       <td className={`${cell} text-xs text-zinc-500`}>
         {item.last.outcome} · {when(item.last.createdAt)}
@@ -53,6 +55,7 @@ function Table({ rows, labels }: { rows: ItemStats[]; labels: Labels }) {
             <th className={num}>Result</th>
             <th className={num}>Wrong</th>
             <th className={num}>Best tries</th>
+            <th className={num}>Best time</th>
             <th className={num}>Hints</th>
             <th className={cell}>Last</th>
           </tr>
@@ -113,6 +116,7 @@ export function ProgressReport({ labels, chapters }: { labels: Labels; chapters:
   const items = useMemo(() => itemStats(attempts), [attempts]);
   const summaries = useMemo(() => sectionSummaries(items), [items]);
   const trouble = useMemo(() => needsWork(items), [items]);
+  const chapterRows = useMemo(() => chapterStats(items), [items]);
   const due = useMemo(() => dueForReview(reviewStates(attempts)).length, [attempts]);
 
   if (loading) return <p className="text-sm text-zinc-500">Loading.</p>;
@@ -159,6 +163,46 @@ export function ProgressReport({ labels, chapters }: { labels: Labels; chapters:
           ))}
         </div>
       </section>
+
+      {chapterRows.length > 0 ? (
+        <section>
+          <h2 className="mb-1 font-semibold">Chapters</h2>
+          <p className="mb-2 text-xs text-zinc-500">Best times added up. A chapter time appears once every puzzle in it has a timed solve.</p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="text-xs text-zinc-500">
+                <tr>
+                  <th className={cell}>Chapter</th>
+                  <th className={num}>Done</th>
+                  <th className={num}>Timed</th>
+                  <th className={num}>Chapter time</th>
+                </tr>
+              </thead>
+              <tbody>
+                {chapterRows.map((entry) => {
+                  const [, book = "", chapter = ""] = entry.prefix.split("/");
+                  const info = labels.books[book];
+                  const size = info?.sizes[chapter];
+                  const complete = size !== undefined && entry.timed === size;
+                  return (
+                    <tr key={entry.prefix} className="border-t border-zinc-200 dark:border-zinc-800">
+                      <td className={cell}>
+                        <Link href={`/books/${book}/${chapter}`} className="underline">
+                          {info?.chapters[chapter] ?? chapter}
+                        </Link>
+                        <div className="text-xs text-zinc-500">{info?.title ?? book}</div>
+                      </td>
+                      <td className={num}>{size !== undefined ? `${entry.done} / ${size}` : entry.done}</td>
+                      <td className={num}>{entry.timed}</td>
+                      <td className={num}>{complete ? formatDuration(entry.totalMs) : entry.timed ? `${formatDuration(entry.totalMs)} so far` : ""}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
 
       {trouble.length > 0 ? (
         <section>

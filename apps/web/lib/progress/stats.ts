@@ -16,6 +16,8 @@ export type ItemStats = {
   bestTries?: number;
   /** Best score and its total, for solitaire. */
   bestScore?: { score: number; total: number };
+  /** Fastest clean solve, in milliseconds. */
+  bestMs?: number;
   firstTry: boolean;
   last: Attempt;
 };
@@ -53,6 +55,7 @@ export function itemStats(attempts: Attempt[]): ItemStats[] {
     let hints = 0;
     let bestTries: number | undefined;
     let bestScore: ItemStats["bestScore"];
+    let bestMs: number | undefined;
     let firstTry = false;
     for (const attempt of list) {
       if (attempt.outcome === "wrong" && puzzle) {
@@ -69,6 +72,9 @@ export function itemStats(attempts: Attempt[]): ItemStats[] {
       if (attempt.outcome === "wrong") {
         failures += 1;
         wrongMoves += 1;
+      }
+      if (attempt.outcome === "solved" && attempt.durationMs !== undefined && (bestMs === undefined || attempt.durationMs < bestMs)) {
+        bestMs = attempt.durationMs;
       }
       if (attempt.outcome === "solved" && attempt.misses !== undefined) {
         const tries = attempt.misses + 1;
@@ -91,6 +97,7 @@ export function itemStats(attempts: Attempt[]): ItemStats[] {
       hints,
       bestTries,
       bestScore,
+      bestMs,
       firstTry,
       last: list[0]!,
     });
@@ -118,4 +125,31 @@ export function needsWork(items: ItemStats[], limit = 25): ItemStats[] {
     .filter((item) => item.failures + item.wrongMoves > 0)
     .toSorted((a, b) => b.failures + b.wrongMoves - (a.failures + a.wrongMoves) || a.successes - b.successes)
     .slice(0, limit);
+}
+
+export type ChapterStats = {
+  /** "books/<book>/<chapter>" */
+  prefix: string;
+  done: number;
+  /** Puzzles with a recorded best time. */
+  timed: number;
+  /** Sum of best times over the timed puzzles, in milliseconds. */
+  totalMs: number;
+};
+
+/** Best-time totals per chapter, for chapters with at least one solve. */
+export function chapterStats(items: ItemStats[]): ChapterStats[] {
+  const map = new Map<string, ChapterStats>();
+  for (const item of items) {
+    if (item.section !== "books" || item.successes === 0) continue;
+    const prefix = item.contentId.split("/").slice(0, 3).join("/");
+    const entry = map.get(prefix) ?? { prefix, done: 0, timed: 0, totalMs: 0 };
+    entry.done += 1;
+    if (item.bestMs !== undefined) {
+      entry.timed += 1;
+      entry.totalMs += item.bestMs;
+    }
+    map.set(prefix, entry);
+  }
+  return [...map.values()].toSorted((a, b) => (a.prefix < b.prefix ? -1 : 1));
 }

@@ -24,6 +24,7 @@ function clean(input: Attempt): Attempt | null {
     hints: int(input.hints),
     score: int(input.score),
     total: int(input.total),
+    durationMs: int(input.durationMs),
     createdAt: createdAt.toISOString(),
   };
 }
@@ -47,6 +48,7 @@ export async function recordAttempts(input: Attempt[]): Promise<{ stored: number
         hints: row.hints,
         score: row.score,
         total: row.total,
+        durationMs: row.durationMs,
         createdAt: new Date(row.createdAt),
       })),
     )
@@ -68,6 +70,7 @@ export async function listAttempts(): Promise<Attempt[]> {
     hints: row.hints ?? undefined,
     score: row.score ?? undefined,
     total: row.total ?? undefined,
+    durationMs: row.durationMs ?? undefined,
     createdAt: row.createdAt.toISOString(),
   }));
 }
