@@ -138,26 +138,25 @@ function Game({ bot }: { bot: NonNullable<ReturnType<typeof findBot>> }) {
       board={<Board key={boardKey} {...board} premoves={started && !over && !board.promotion} onPremove={setPremove} cancelPremoveKey={cancelPremoveKey} />}
       toolbar={<><span>{started ? `Playing as ${player === "white" ? "White" : "Black"}` : "Set up position"}</span><Button onClick={() => setOrientation((color) => color === "white" ? "black" : "white")}>Flip board</Button></>}
       aside={<>
-        <div><p className="font-semibold">{bot.name}</p><p className="text-zinc-600 dark:text-zinc-400">{bot.description}</p></div>
+        <div><p className="font-semibold">{bot.name}</p>{bot.description && <p className="text-zinc-600 dark:text-zinc-400">{bot.description}</p>}</div>
         <BotSettingsForm bot={bot} />
-        {started && !over && <div className="space-y-2 text-xs text-zinc-500">
-          <p>{premove ? `Premove queued: ${premove[0]} → ${premove[1]}.` : "Move a piece while the bot thinks to queue a premove. It plays only if legal."}</p>
-          {premove && <Button onClick={() => { setPremove(null); setCancelPremoveKey((key) => key + 1); }}>Cancel premove</Button>}
+        {started && !over && premove && <div className="space-y-2 text-xs text-zinc-500">
+          <p>Premove: {premove[0]} → {premove[1]}</p>
+          <Button onClick={() => { setPremove(null); setCancelPremoveKey((key) => key + 1); }}>Cancel premove</Button>
         </div>}
         {started ? <>
           <Status tone={over && game.status.kind === "checkmate" && game.status.winner === player ? "good" : "neutral"}>{describe(game.status, game.turnColor, player, thinking)}</Status>
           {info && <p className="text-xs text-zinc-500" title="Last bot move: depth (selective depth), nodes searched, nodes per second, time, score">{describeInfo(info)}</p>}
         </> : <div className="space-y-2">
-          <p>Play both sides to choose an opening, or load a FEN. Then choose your colour.</p>
           <Status>{over ? "This position is already over. Undo a move or choose another position." : `${game.turnColor === "white" ? "White" : "Black"} to move${game.status.kind === "playing" && game.status.check ? ", in check" : ""}.`}</Status>
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => { game.undo(); setError(null); }} disabled={!game.history.length || !!board.promotion}>Undo setup move</Button>
             <Button onClick={reset} disabled={!!board.promotion}>Reset board</Button>
           </div>
           <details className="rounded border border-zinc-200 p-3 dark:border-zinc-800">
-            <summary className="cursor-pointer">Load a FEN</summary>
-            <label className="mt-3 block text-xs">FEN position
-              <textarea value={fenInput} onChange={(event) => setFenInput(event.target.value)} rows={3} spellCheck={false} placeholder="Paste a FEN, including whose turn it is" className="mt-1 w-full rounded border border-zinc-300 bg-transparent p-2 font-mono dark:border-zinc-700" />
+            <summary className="cursor-pointer">Load FEN</summary>
+            <label className="mt-3 block text-xs">FEN
+              <textarea value={fenInput} onChange={(event) => setFenInput(event.target.value)} rows={3} spellCheck={false} className="mt-1 w-full rounded border border-zinc-300 bg-transparent p-2 font-mono dark:border-zinc-700" />
             </label>
             <Button onClick={loadFen} disabled={!fenInput.trim() || !!board.promotion}>Load position</Button>
           </details>

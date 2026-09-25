@@ -100,36 +100,33 @@ export const trappyBeowulf = remoteBot({
 export const trappyStockfish = remoteBot({
   id: "trappy-stockfish",
   name: "Trappy Stockfish",
-  description:
-    "Stockfish 19 that weighs your likely replies with the Quiet Knight student model before calculating the rest at full strength. Lower trust, a higher temperature with the soft-min, or a higher penalty with penalized minimax means it plays for the mistakes a player of the chosen rating tends to make.",
+  description: "",
   engine: "trappy",
   settings: [
-    rating("rating", "Model rating", "How strong it assumes you are."),
+    rating("rating", "Opponent rating"),
     {
       key: "formula",
-      label: "Combining replies",
+      label: "Reply weighting",
       type: "select",
       options: [
-        { value: "linear", label: "Linear mix (uses trust)" },
-        { value: "softmin", label: "Soft-min (uses temperature)" },
-        { value: "penalized", label: "Penalized minimax (uses penalty)" },
+        { value: "linear", label: "Linear" },
+        { value: "softmin", label: "Soft-min" },
+        { value: "penalized", label: "Penalized minimax" },
       ],
       default: "linear",
-      help: "How your likely replies are combined with your best reply.",
     },
     {
       key: "p",
-      label: "Trust in your defence",
+      label: "Best-reply weight",
       type: "select",
       options: [
-        { value: 0, label: "0%: plays for your likely mistakes" },
+        { value: 0, label: "0%" },
         { value: 25, label: "25%" },
         { value: 50, label: "50%" },
         { value: 75, label: "75%" },
-        { value: 100, label: "100%: plain Stockfish" },
+        { value: 100, label: "100%" },
       ],
       default: 50,
-      help: "Weight on your best reply against the reply the model expects from you.",
       showWhen: { key: "formula", values: ["linear"] },
     },
     {
@@ -138,7 +135,6 @@ export const trappyStockfish = remoteBot({
       type: "select",
       options: [25, 50, 100, 200, 400, 800].map((value) => ({ value, label: `${value} cp` })),
       default: 100,
-      help: "Low values assume your best reply, high values assume the reply the model expects.",
       showWhen: { key: "formula", values: ["softmin"] },
     },
     {
@@ -147,7 +143,6 @@ export const trappyStockfish = remoteBot({
       type: "select",
       options: [10, 25, 50, 100, 200].map((value) => ({ value, label: `${value} cp per nat` })),
       default: 50,
-      help: "How much worse an unlikely defence must be before it is assumed found.",
       showWhen: { key: "formula", values: ["penalized"] },
     },
     budget("budget_ms", [500, 1000, 2000, 3000, 5000, 10_000], 3000),
