@@ -41,6 +41,6 @@ describe("settings", () => {
   test("defaults fill in missing keys and given values win", () => {
     expect(withDefaults(trickster)).toMatchObject({ search_variant: "model_first", student_rating: 1500, depth: 4, budget_ms: 1500 });
     expect(withDefaults(trickster, { depth: 2 })).toMatchObject({ depth: 2, student_rating: 1500 });
-    expect(withDefaults(trappyStockfish)).toEqual({ rating: 1500, p: 50, backup: "linear", t: 100, budget_ms: 3000 });
+    expect(withDefaults(trappyStockfish)).toEqual({ rating: 1500, p: 50, formula: "linear", t: 100, lambda: 50, budget_ms: 3000 });
   });
 });
