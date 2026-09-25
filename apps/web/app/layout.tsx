@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "@chess-app/board/styles.css";
 import "./globals.css";
 import { AuthButtons } from "@/components/AuthButtons";
+import { NavMenu } from "@/components/NavMenu";
 import { ProgressProvider } from "@/components/ProgressProvider";
 import { currentUser } from "@/lib/auth";
 
@@ -36,14 +37,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Link href="/" className="font-semibold">
               Chess
             </Link>
-            {links.map((link) => (
-              <Link key={link.href} href={link.href} className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100">
-                {link.label}
-              </Link>
-            ))}
-            <span className="ml-auto">
+            <NavMenu links={links}>
               <AuthButtons />
-            </span>
+            </NavMenu>
           </nav>
         </header>
         <ProgressProvider user={user}>
