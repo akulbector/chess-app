@@ -10,7 +10,10 @@
   },
   "dependencies": {
     "@chess-app/board": "workspace:*",
+    "@chess-app/bots": "workspace:*",
     "@chess-app/chess": "workspace:*",
+    "@chess-app/content": "workspace:*",
+    "@chess-app/puzzles": "workspace:*",
     "next": "16.3.6",
     "react": "19.2.8",
     "react-dom": "19.2.8"
@@ -23,5 +26,8 @@
     "tailwindcss": "^4",
     "typescript": "^5"
   },
-  "trustedDependencies": ["sharp", "unrs-resolver"]
+  "trustedDependencies": [
+    "sharp",
+    "unrs-resolver"
+  ]
 }

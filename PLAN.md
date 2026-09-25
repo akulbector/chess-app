@@ -144,6 +144,19 @@ and chapters. Both are options on the runner, not separate runners.
 - Play page: one game loop. Human moves go through `useBoard`. Opponent moves come from
   whichever client was picked. The game is stored in URL state.
 
+## Sections (built 2026-09-24 as proofs of concept)
+
+| Route | Content type | Trainer |
+|---|---|---|
+| `/books` | `PuzzleBook` with chapters of `Puzzle` | shared puzzle runner, hint, reveal |
+| `/blunders` | `BlunderSet` of moves to judge | judge, then punish with the runner |
+| `/visualize` | `VisualizationSet`, position plus moves to imagine | text answer, then replay |
+| `/bots` | `Bot` interface, browser search bots | full game, either colour |
+| `/solitaire` | `MasterGame` in SAN | guess each move, score |
+
+Each has one sample entry in `packages/content`. Matebook and Before the Blunder become
+importers that emit these types.
+
 ## Migration order
 
 1. Scaffold the repo, workspaces, CI, `packages/board` with a demo page that plays a

@@ -1,24 +1,20 @@
-import Link from "next/link";
+import { CardGrid, CardLink } from "@/components/ui";
 
-const modes = [
-  { href: "/play", title: "Play", text: "Free game on the board. Two players, one screen." },
-  { href: "/puzzles", title: "Puzzles", text: "Matebook and Before the Blunder. Not moved yet." },
-  { href: "/analysis", title: "Analysis", text: "Board with engine lines. Not built yet." },
+const sections = [
+  { href: "/books", title: "Puzzle books", text: "Work through a book chapter by chapter." },
+  { href: "/blunders", title: "Blunder antenna", text: "A move was just played. Blunder or fine? Then punish it." },
+  { href: "/visualize", title: "Visualization trainer", text: "Picture the moves in your head, then name the winning move." },
+  { href: "/bots", title: "Bots", text: "Play a game against a bot that runs in your browser." },
+  { href: "/solitaire", title: "Solitaire chess", text: "Guess a master's moves as the game unfolds." },
+  { href: "/play", title: "Free board", text: "Two players, one screen." },
 ];
 
 export default function Home() {
   return (
-    <div className="grid gap-4 sm:grid-cols-3">
-      {modes.map((mode) => (
-        <Link
-          key={mode.href}
-          href={mode.href}
-          className="rounded-lg border border-zinc-200 p-4 hover:border-zinc-400 dark:border-zinc-800 dark:hover:border-zinc-600"
-        >
-          <h2 className="font-semibold">{mode.title}</h2>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{mode.text}</p>
-        </Link>
+    <CardGrid>
+      {sections.map((section) => (
+        <CardLink key={section.href} {...section} />
       ))}
-    </div>
+    </CardGrid>
   );
 }

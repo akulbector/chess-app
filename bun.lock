@@ -15,7 +15,10 @@
       "version": "0.1.0",
       "dependencies": {
         "@chess-app/board": "workspace:*",
+        "@chess-app/bots": "workspace:*",
         "@chess-app/chess": "workspace:*",
+        "@chess-app/content": "workspace:*",
+        "@chess-app/puzzles": "workspace:*",
         "next": "16.3.6",
         "react": "19.2.8",
         "react-dom": "19.2.8",
@@ -46,11 +49,42 @@
         "react-dom": "^19",
       },
     },
+    "packages/bots": {
+      "name": "@chess-app/bots",
+      "version": "0.0.0",
+      "dependencies": {
+        "@chess-app/chess": "workspace:*",
+      },
+      "devDependencies": {
+        "typescript": "^5",
+      },
+    },
     "packages/chess": {
       "name": "@chess-app/chess",
       "version": "0.0.0",
       "dependencies": {
         "chess.js": "^1.4.0",
+      },
+      "devDependencies": {
+        "typescript": "^5",
+      },
+    },
+    "packages/content": {
+      "name": "@chess-app/content",
+      "version": "0.0.0",
+      "dependencies": {
+        "@chess-app/chess": "workspace:*",
+        "@chess-app/puzzles": "workspace:*",
+      },
+      "devDependencies": {
+        "typescript": "^5",
+      },
+    },
+    "packages/puzzles": {
+      "name": "@chess-app/puzzles",
+      "version": "0.0.0",
+      "dependencies": {
+        "@chess-app/chess": "workspace:*",
       },
       "devDependencies": {
         "typescript": "^5",
@@ -65,7 +99,13 @@
 
     "@chess-app/board": ["@chess-app/board@workspace:packages/board"],
 
+    "@chess-app/bots": ["@chess-app/bots@workspace:packages/bots"],
+
     "@chess-app/chess": ["@chess-app/chess@workspace:packages/chess"],
+
+    "@chess-app/content": ["@chess-app/content@workspace:packages/content"],
+
+    "@chess-app/puzzles": ["@chess-app/puzzles@workspace:packages/puzzles"],
 
     "@emnapi/runtime": ["@emnapi/runtime@1.11.3", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA=="],
 

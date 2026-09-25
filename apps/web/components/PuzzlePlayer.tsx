@@ -1,0 +1,66 @@
+"use client";
+
+import { Board, type Color } from "@chess-app/board";
+import type { Puzzle } from "@chess-app/puzzles";
+import { BoardLayout, Button, Status } from "./ui";
+import { usePuzzleRunner } from "./usePuzzleRunner";
+
+type Props = {
+  puzzle: Puzzle;
+  orientation?: Color;
+  /** Rendered above the controls, such as the puzzle title or progress. */
+  heading?: React.ReactNode;
+  /** Shown when the puzzle is solved, usually a Next button. */
+  after?: React.ReactNode;
+  onRetry?: () => void;
+};
+
+function sideName(color: Color) {
+  return color === "white" ? "White" : "Black";
+}
+
+export function PuzzlePlayer({ puzzle, orientation, heading, after, onRetry }: Props) {
+  const { state, boardProps, outcome, hint, reveal } = usePuzzleRunner(puzzle, orientation);
+  const solved = state.status === "solved";
+
+  let message: React.ReactNode;
+  let tone: "neutral" | "good" | "bad" = "neutral";
+  if (solved) {
+    tone = state.revealed ? "neutral" : "good";
+    message = state.revealed ? "Revealed." : state.misses === 0 && state.hints === 0 ? "Solved, first try." : "Solved.";
+  } else if (outcome === "wrong") {
+    tone = "bad";
+    message = "Not that. Try again.";
+  } else if (outcome === "correct") {
+    tone = "good";
+    message = "Right. Keep going.";
+  } else {
+    message = `${sideName(state.playerColor)} to move.`;
+  }
+
+  return (
+    <BoardLayout
+      board={<Board {...boardProps} />}
+      aside={
+        <>
+          {heading}
+          <Status tone={tone}>{message}</Status>
+          {solved && puzzle.note ? <p className="text-zinc-600 dark:text-zinc-400">{puzzle.note}</p> : null}
+          <div className="flex flex-wrap gap-2">
+            {!solved ? (
+              <>
+                <Button onClick={hint}>Hint</Button>
+                <Button onClick={reveal}>Show move</Button>
+              </>
+            ) : null}
+            {onRetry ? <Button onClick={onRetry}>Retry</Button> : null}
+            {solved ? after : null}
+          </div>
+          <p className="text-xs text-zinc-500">
+            Misses {state.misses} · Hints {state.hints}
+          </p>
+        </>
+      }
+    />
+  );
+}

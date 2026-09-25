@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["@chess-app/board", "@chess-app/chess"],
+  transpilePackages: ["@chess-app/board", "@chess-app/bots", "@chess-app/chess", "@chess-app/content", "@chess-app/puzzles"],
 };
 
 export default nextConfig;

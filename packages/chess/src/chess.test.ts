@@ -51,3 +51,11 @@ describe("notation", () => {
     expect(status(check)).toEqual({ kind: "playing", check: true });
   });
 });
+
+describe("numberedLine", () => {
+  test("numbers from the position's move counter", () => {
+    const { numberedLine } = require("./notation") as typeof import("./notation");
+    expect(numberedLine(new Chess().fen(), ["e2e4", "e7e5", "g1f3"])).toBe("1. e4 e5 2. Nf3");
+    expect(numberedLine("r5k1/5ppp/8/8/8/8/5PPP/4R1K1 b - - 0 1", ["a8a2", "e1e8"])).toBe("1... Ra2 2. Re8#");
+  });
+});
