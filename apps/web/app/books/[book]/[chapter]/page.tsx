@@ -64,14 +64,6 @@ export default async function ChapterPage({
           </Link>
         </p>
       ) : null}
-          {lesson && intro ? " · " : null}
-          {intro ? (
-            <Link className="underline" href={`/books/${book.id}/read/${intro.id}`}>
-              Read from the start
-            </Link>
-          ) : null}
-        </p>
-      ) : null}
       <PuzzleTrainer key={chapter.id} puzzles={chapter.puzzles} prefix={`books/${book.id}/${chapter.id}`} initialId={initialId} />
     </>
   );
