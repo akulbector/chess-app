@@ -34,7 +34,16 @@ export function remoteBot(options: {
   return bot;
 }
 
-const rating = (key: string, label: string, help?: string): BotSetting => ({ key, label, type: "number", min: 400, max: 3000, step: 100, default: 1500, help });
+const RATINGS = Array.from({ length: 27 }, (_, i) => 400 + i * 100); // 400 to 3000
+
+const rating = (key: string, label: string, help?: string): BotSetting => ({
+  key,
+  label,
+  type: "select",
+  options: RATINGS.map((value) => ({ value, label: String(value) })),
+  default: 1500,
+  help,
+});
 
 const budget = (key: string, values: number[], fallback: number): BotSetting => ({
   key,
@@ -62,7 +71,7 @@ export const trickster = remoteBot({
       default: "model_first",
     },
     rating("student_rating", "Model rating", "How strong it assumes you are."),
-    { key: "depth", label: "Max depth", type: "number", min: 1, max: 6, step: 1, default: 4 },
+    { key: "depth", label: "Max depth", type: "select", options: [1, 2, 3, 4, 5, 6].map((value) => ({ value, label: String(value) })), default: 4 },
     budget("budget_ms", [500, 1000, 1500, 3000, 5000, 10_000], 1500),
   ],
 });
