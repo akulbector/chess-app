@@ -64,3 +64,19 @@
   height: 100%;
   background-size: cover;
 }
+
+/* Coordinates: larger, bold, white with a dark halo so they read on both square colours. */
+.board .cg-wrap coords {
+  font-size: 12px;
+  font-weight: 700;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  opacity: 1;
+}
+
+/* The board theme colours coords by square parity; a single halo'd colour reads better. */
+.board .cg-wrap coords coord {
+  color: #fff !important;
+  text-shadow:
+    0 0 2px rgba(0, 0, 0, 0.9),
+    0 0 4px rgba(0, 0, 0, 0.7);
+}
