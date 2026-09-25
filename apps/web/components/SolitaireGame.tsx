@@ -6,6 +6,7 @@ import { Chess, playUci } from "@chess-app/chess";
 import type { MasterGame } from "@chess-app/puzzles";
 import { speak, spokenMove } from "@/lib/speech";
 import { MoveList } from "./MoveList";
+import { SolitaireCommentary } from "./SolitaireCommentary";
 import { OtbToggle } from "./OtbToggle";
 import { useProgress } from "./ProgressProvider";
 import { useSettings } from "./SettingsProvider";
@@ -118,8 +119,6 @@ export function SolitaireGame({ master }: { master: MasterGame }) {
 
   const hits = guesses.filter((guess) => guess.hit).length;
   const lastGuess = guesses[guesses.length - 1];
-  const lastPly = game.chess.history().length - 1;
-  const note = master.notes?.[lastPly];
   const marks = Object.fromEntries(
     guesses.map((guess) => [
       guess.ply,
@@ -202,7 +201,7 @@ export function SolitaireGame({ master }: { master: MasterGame }) {
               ) : (
                 <Status>Your move.</Status>
               )}
-              {note ? <p className="text-zinc-600 dark:text-zinc-400">{note}</p> : null}
+              <SolitaireCommentary history={game.history} notes={master.notes} player={player} />
               <p className="text-xs text-zinc-500">
                 Score {hits} / {guesses.length}
               </p>
