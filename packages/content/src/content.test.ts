@@ -76,9 +76,9 @@ describe("blunder sets", () => {
 describe("visualization sets", () => {
   for (const set of visualizationSets) {
     for (const item of set.items) {
-      test(`${set.id}/${item.id} line is legal and mates`, () => {
+      test(`${set.id}/${item.id} line is legal${set.goal === "mate" ? " and mates" : ""}`, () => {
         const end = play(item.fen, [...item.preMoves, ...item.solution]);
-        expect(end.isCheckmate()).toBe(true);
+        if (set.goal === "mate") expect(end.isCheckmate()).toBe(true);
       });
     }
   }

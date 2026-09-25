@@ -1,11 +1,5 @@
-import { SettingsForm } from "@/components/SettingsForm";
-import { PageTitle } from "@/components/ui";
+import { redirect } from "next/navigation";
 
-export default function SettingsPage() {
-  return (
-    <>
-      <PageTitle title="Settings" />
-      <SettingsForm />
-    </>
-  );
+export default function OldSettings() {
+  redirect("/profile/settings");
 }

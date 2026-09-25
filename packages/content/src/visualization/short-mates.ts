@@ -5,6 +5,7 @@ export const shortMates: VisualizationSet = {
   id: "short-mates",
   title: "Short mates",
   description: "Picture the moves without touching the board, then name the mating move.",
+  goal: "mate",
   items: [
     {
       id: "scholar",

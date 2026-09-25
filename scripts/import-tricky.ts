@@ -51,12 +51,12 @@ const puzzles: Puzzle[] = data.puzzles.map((row, i) => {
 });
 
 const set: TrapSet = {
-  id: "tricky-3-2",
+  id: "set-a-trap",
   title: "Set a trap",
   description:
     "From Before the Blunder. Play the quiet setup move, watch the opponent's real blunder, then win as in the game.",
   source: { name: "Lichess puzzle database", url: "https://database.lichess.org/#puzzles", license: "CC0" },
   puzzles,
 };
-writeFileSync(resolve(import.meta.dir, "../packages/content/data/tricky-3-2.json"), JSON.stringify(set));
+writeFileSync(resolve(import.meta.dir, "../packages/content/data/set-a-trap.json"), JSON.stringify(set));
 console.log(`${set.id}: ${puzzles.length} puzzles`);

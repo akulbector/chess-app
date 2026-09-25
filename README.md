@@ -80,6 +80,15 @@ bun scripts/import-tricky.ts <chess-trainer>/data/matched-puzzles.json
 bun scripts/import-spot-blunder.ts <chess-trainer>/data/puzzles.json <chess-trainer>/data/tricky-filter.json
 ```
 
+Visualization sets come from Lichess puzzles and the games behind them:
+
+```bash
+bun scripts/import-visualization.ts <chess-trainer>/data/source/puzzles.csv <chess-trainer>/data/source/exports 4 30
+```
+
+The last two numbers are how many plies before the puzzle the board is shown, and how
+many puzzles per difficulty band (easy under 1200, medium to 1799, hard from 1800).
+
 Spot the blunder is the other way round: the player takes the side about to go wrong and
 must play the tempting move that loses. A puzzle's `epilogue` then plays out on the board
 after the solve, which is how the punishment is shown.

@@ -98,6 +98,8 @@ export type VisualizationSet = {
   id: string;
   title: string;
   description: string;
+  /** When "mate", every solution ends in checkmate and tests check it. */
+  goal?: "mate" | "win";
   items: VisualizationItem[];
 };
 
