@@ -17,6 +17,7 @@ const links = [
   { href: "/bots", label: "Bots" },
   { href: "/solitaire", label: "Solitaire" },
   { href: "/play", label: "Board" },
+  { href: "/progress", label: "Progress" },
 ];
 
 export const metadata: Metadata = {

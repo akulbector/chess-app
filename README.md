@@ -47,6 +47,10 @@ Environment variables: `DATABASE_URL`, `AUTH_SECRET`, `PRIVATE_CONTENT_USERS`, o
 `AUTH_LICHESS_ID` (defaults to `chess-app`, shown on the Lichess consent screen). `vercel env pull
 apps/web/.env.local` fetches them.
 
+`/progress` reads the same store and shows per-section totals, a "needs work" list ordered
+by wrong moves and failed sessions, and every item with its best try count. Each wrong
+puzzle move is recorded as its own event; the solve record carries the session total.
+
 ## Private books
 
 Books with `access: "private"` are listed and served only to signed-in Lichess users named

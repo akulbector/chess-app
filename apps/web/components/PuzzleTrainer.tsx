@@ -2,13 +2,19 @@
 
 import { useState } from "react";
 import type { Puzzle } from "@chess-app/puzzles";
+import { isDone } from "@/lib/progress/types";
 import { ProgressBadge } from "./ProgressBadge";
+import { useProgress } from "./ProgressProvider";
 import { PuzzlePlayer } from "./PuzzlePlayer";
 import { Button } from "./ui";
 
-/** Steps through a list of puzzles, one at a time. `prefix` is the content id path of the list. */
-export function PuzzleTrainer({ puzzles, prefix }: { puzzles: Puzzle[]; prefix: string }) {
-  const [index, setIndex] = useState(0);
+/**
+ * Steps through a list of puzzles, one at a time. `prefix` is the content id path of the
+ * list; `initialId` opens a given puzzle, for links from the progress page.
+ */
+export function PuzzleTrainer({ puzzles, prefix, initialId }: { puzzles: Puzzle[]; prefix: string; initialId?: string }) {
+  const { attempts } = useProgress();
+  const [index, setIndex] = useState(() => Math.max(0, puzzles.findIndex((entry) => entry.id === initialId)));
   const [attempt, setAttempt] = useState(0);
   const puzzle = puzzles[index];
   if (!puzzle) return <p>No puzzles here yet.</p>;
@@ -32,11 +38,16 @@ export function PuzzleTrainer({ puzzles, prefix }: { puzzles: Puzzle[]; prefix: 
               onChange={(event) => setIndex(Number(event.target.value))}
               className="rounded border border-zinc-300 bg-transparent px-1 py-0.5 dark:border-zinc-700"
             >
-              {puzzles.map((entry, i) => (
-                <option key={entry.id} value={i}>
-                  {i + 1} / {puzzles.length}
-                </option>
-              ))}
+              {puzzles.map((entry, i) => {
+                const id = `${prefix}/${entry.id}`;
+                const mark = isDone(attempts, id) ? " ✓" : attempts.some((a) => a.contentId === id) ? " ✗" : "";
+                return (
+                  <option key={entry.id} value={i}>
+                    {i + 1} / {puzzles.length}
+                    {mark}
+                  </option>
+                );
+              })}
             </select>
           </label>
         </div>

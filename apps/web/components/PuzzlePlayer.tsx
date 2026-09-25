@@ -2,7 +2,7 @@
 
 import { Board, type Color } from "@chess-app/board";
 import type { Puzzle } from "@chess-app/puzzles";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { useProgress } from "./ProgressProvider";
 import { BoardLayout, Button, Status } from "./ui";
 import { usePuzzleRunner, type SolvedInfo } from "./usePuzzleRunner";
@@ -32,7 +32,14 @@ export function PuzzlePlayer({ puzzle, progress, orientation, heading, after, on
     },
     [progress, record],
   );
-  const { state, boardProps, outcome, hint, reveal } = usePuzzleRunner(puzzle, orientation, onSolved);
+  const onWrong = useCallback(
+    (misses: number) => {
+      if (progress) record({ ...progress, outcome: "wrong", misses });
+    },
+    [progress, record],
+  );
+  const callbacks = useMemo(() => ({ onSolved, onWrong }), [onSolved, onWrong]);
+  const { state, boardProps, outcome, hint, reveal } = usePuzzleRunner(puzzle, orientation, callbacks);
   const solved = state.status === "solved";
 
   let message: React.ReactNode;

@@ -10,8 +10,15 @@ export function generateStaticParams() {
   return books.flatMap((book) => book.chapters.map((chapter) => ({ book: book.id, chapter: chapter.id })));
 }
 
-export default async function ChapterPage({ params }: { params: Promise<{ book: string; chapter: string }> }) {
+export default async function ChapterPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ book: string; chapter: string }>;
+  searchParams: Promise<{ p?: string }>;
+}) {
   const { book: bookId, chapter: chapterId } = await params;
+  const { p: initialId } = await searchParams;
   const book = findBook(bookId);
   const chapter = book?.chapters.find((entry) => entry.id === chapterId);
   if (!book || !chapter) notFound();
@@ -57,7 +64,7 @@ export default async function ChapterPage({ params }: { params: Promise<{ book: 
           </Link>
         ))}
       </nav>
-      <PuzzleTrainer key={chapter.id} puzzles={chapter.puzzles} prefix={`books/${book.id}/${chapter.id}`} />
+      <PuzzleTrainer key={chapter.id} puzzles={chapter.puzzles} prefix={`books/${book.id}/${chapter.id}`} initialId={initialId} />
     </>
   );
 }

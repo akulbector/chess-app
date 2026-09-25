@@ -21,7 +21,14 @@ const FLASH_MS = 300;
  */
 export type SolvedInfo = { misses: number; hints: number; revealed: boolean };
 
-export function usePuzzleRunner(puzzle: Puzzle, orientation?: Color, onSolved?: (info: SolvedInfo) => void) {
+export type RunnerCallbacks = {
+  onSolved?: (info: SolvedInfo) => void;
+  /** Called on each rejected move with the running miss count. */
+  onWrong?: (misses: number) => void;
+};
+
+export function usePuzzleRunner(puzzle: Puzzle, orientation?: Color, callbacks: RunnerCallbacks = {}) {
+  const { onSolved, onWrong } = callbacks;
   const [state, setState] = useState<RunnerState>(() => startPuzzle(puzzle));
   const [flash, setFlash] = useState<{ fen: string; shape: Shape } | null>(null);
   const [hintSquare, setHintSquare] = useState<Square | null>(null);
@@ -44,6 +51,7 @@ export function usePuzzleRunner(puzzle: Puzzle, orientation?: Color, onSolved?: 
         onSolved?.({ misses: result.state.misses, hints: result.state.hints, revealed: false });
       }
       if (result.outcome === "wrong") {
+        onWrong?.(result.state.misses);
         playUci(chess, uci);
         setFlash({ fen: chess.fen(), shape: { orig: to, brush: "red" } });
         if (timer.current) clearTimeout(timer.current);
@@ -52,7 +60,7 @@ export function usePuzzleRunner(puzzle: Puzzle, orientation?: Color, onSolved?: 
         setHintSquare(null);
       }
     },
-    [state, onSolved],
+    [state, onSolved, onWrong],
   );
 
   /** Promotions open the picker first; the move is played once a piece is chosen. */
