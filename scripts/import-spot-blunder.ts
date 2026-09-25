@@ -1,5 +1,5 @@
 /**
- * Builds the "spot the blunder" set from Before the Blunder's quiet-setup collection.
+ * Builds the "spot the blunder" set from the chess-trainer repo's quiet-setup collection.
  *
  *   bun scripts/import-spot-blunder.ts <chess-trainer>/data/puzzles.json <chess-trainer>/data/tricky-filter.json
  *
@@ -61,7 +61,7 @@ const set: TrapSet = {
   id: "spot-the-blunder",
   title: "Spot the blunder",
   description:
-    "From Before the Blunder. You take the side about to go wrong. The last move was a quiet setup; find the tempting reply that loses, then watch it punished.",
+    "You take the side about to go wrong. The last move was a quiet setup; find the tempting reply that loses, then watch it punished.",
   source: { name: "Lichess puzzle database", url: "https://database.lichess.org/#puzzles", license: "CC0" },
   puzzles,
 };

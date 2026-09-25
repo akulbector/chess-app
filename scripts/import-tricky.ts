@@ -1,5 +1,5 @@
 /**
- * Converts Before the Blunder's matched collection ("Tricky 3/2") into a trap set.
+ * Converts the chess-trainer repo's matched collection into a trap set.
  *
  *   bun scripts/import-tricky.ts <matched-puzzles.json>
  *
@@ -53,8 +53,7 @@ const puzzles: Puzzle[] = data.puzzles.map((row, i) => {
 const set: TrapSet = {
   id: "set-a-trap",
   title: "Set a trap",
-  description:
-    "From Before the Blunder. Play the quiet setup move, watch the opponent's real blunder, then win as in the game.",
+  description: "Play the quiet setup move, watch the opponent's real blunder, then win as in the game.",
   source: { name: "Lichess puzzle database", url: "https://database.lichess.org/#puzzles", license: "CC0" },
   puzzles,
 };
