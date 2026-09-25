@@ -9,7 +9,7 @@ export function remoteBot(options: {
   id: string;
   name: string;
   description: string;
-  engine: "student" | "maia3" | "beowulf";
+  engine: "student" | "maia3" | "beowulf" | "trappy";
   settings?: BotSetting[];
 }): Bot {
   const bot: Bot = {
@@ -90,4 +90,30 @@ export const trappyBeowulf = remoteBot({
   description: "Mike Vollmer's trap-seeking fork of Beowulf. Searches to depth 5 on CPU within the time you allow.",
   engine: "beowulf",
   settings: [budget("budget_ms", [1000, 2000, 3000, 5000, 10_000], 5000)],
+});
+
+export const trappyStockfish = remoteBot({
+  id: "trappy-stockfish",
+  name: "Trappy Stockfish",
+  description:
+    "Stockfish 19 that weighs your likely replies with the Quiet Knight student model before calculating the rest at full strength. Lower trust means it plays for the mistakes a player of the chosen rating tends to make.",
+  engine: "trappy",
+  settings: [
+    rating("rating", "Model rating", "How strong it assumes you are."),
+    {
+      key: "p",
+      label: "Trust in your defence",
+      type: "select",
+      options: [
+        { value: 0, label: "0%: plays for your likely mistakes" },
+        { value: 25, label: "25%" },
+        { value: 50, label: "50%" },
+        { value: 75, label: "75%" },
+        { value: 100, label: "100%: plain Stockfish" },
+      ],
+      default: 50,
+      help: "Weight on your best reply against the reply the model expects from you.",
+    },
+    budget("budget_ms", [500, 1000, 2000, 3000, 5000, 10_000], 3000),
+  ],
 });

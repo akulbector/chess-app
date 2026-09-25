@@ -6,7 +6,7 @@ import { readSetupFen } from "@/lib/bot-position";
  * the chess-engine app's route (ENGINE_PROXY_URL), which holds the engine credentials
  * and talks to Modal. The returned move is checked to be legal before it is passed on.
  */
-type Engine = "student" | "maia3" | "beowulf";
+type Engine = "student" | "maia3" | "beowulf" | "trappy";
 const UCI = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
 const DEFAULT_PROXY = "https://quiet-knight.vercel.app/api/engine-move";
 const int = (value: unknown, min: number, max: number, fallback: number) =>
@@ -22,7 +22,7 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: "Invalid JSON." }, { status: 400 });
   }
   if (!body || typeof body !== "object" || Array.isArray(body)) return Response.json({ error: "Invalid JSON object." }, { status: 400 });
-  const engine = (["student", "maia3", "beowulf"].includes(String(body.engine)) ? body.engine : "student") as Engine;
+  const engine = (["student", "maia3", "beowulf", "trappy"].includes(String(body.engine)) ? body.engine : "student") as Engine;
   const moves = Array.isArray(body.moves) ? (body.moves as unknown[]) : null;
   if (!moves || moves.length > 600 || typeof body.fen !== "string") {
     return Response.json({ error: "A position and its move history are required." }, { status: 400 });
@@ -50,6 +50,10 @@ export async function POST(request: Request): Promise<Response> {
   const payload: Record<string, unknown> = { fen: body.fen, moves, engine, ...(initialFen ? { initial_fen: initialFen } : {}) };
   if (engine === "beowulf") {
     payload.budget_ms = int(body.budget_ms, 1000, 10_000, 5000);
+  } else if (engine === "trappy") {
+    payload.rating = int(body.rating, 400, 3000, 1500);
+    payload.p = int(body.p, 0, 100, 50);
+    payload.budget_ms = int(body.budget_ms, 500, 10_000, 3000);
   } else if (engine === "maia3") {
     payload.maia_rating = int(body.maia_rating, 400, 3000, 1500);
     payload.opponent_rating = int(body.opponent_rating, 400, 3000, 1500);

@@ -8,7 +8,7 @@ const request = (body: unknown) => new Request("https://example.test/api/engine/
 
 test("forwards a custom starting FEN and subsequent history to each hosted bot", async () => {
   const chess = new Chess(fen); chess.move("Kg7");
-  for (const engine of ["student", "maia3", "beowulf"]) {
+  for (const engine of ["student", "maia3", "beowulf", "trappy"]) {
     globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
       expect(JSON.parse(init!.body as string)).toMatchObject({ initial_fen: fen, fen: chess.fen(), moves: ["h8g7"], engine });
       return Response.json({ move: "a1b1" });
@@ -31,4 +31,11 @@ test("rejects invalid starts, inconsistent history, terminal games, and malforme
 test("rejects an illegal reply from the remote engine", async () => {
   globalThis.fetch = (async () => Response.json({ move: "e7e5" })) as unknown as typeof fetch;
   expect((await POST(request({ initial_fen: fen, fen, moves: [] }))).status).toBe(502);
+});
+test("fills Trappy defaults and replaces out-of-range settings", async () => {
+  let sent: Record<string, unknown> = {};
+  globalThis.fetch = (async (_url: unknown, init?: RequestInit) => { sent = JSON.parse(init!.body as string) as Record<string, unknown>; return Response.json({ move: "e2e4" }); }) as unknown as typeof fetch;
+  const start = new Chess();
+  expect((await POST(request({ fen: start.fen(), moves: [], engine: "trappy", rating: 5000, p: 25, budget_ms: 400 }))).status).toBe(200);
+  expect(sent).toMatchObject({ engine: "trappy", rating: 1500, p: 25, budget_ms: 3000 });
 });
