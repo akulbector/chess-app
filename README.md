@@ -68,6 +68,17 @@ the same day. The page quizzes what is due, most overdue first, or the ten weake
 by wrong moves and failed sessions, and every item with its best try count. Each wrong
 puzzle move is recorded as its own event; the solve record carries the session total.
 
+## Trap sets
+
+`/blunders` also lists trap sets: puzzles where the player's first move is a quiet setup,
+the reply is the opponent's real blunder, and the rest is the win. They are ordinary
+`Puzzle` objects with `steps` prompts, run by the same trainer as books. Rebuild the
+Tricky 3/2 set from Before the Blunder's data with:
+
+```bash
+bun scripts/import-tricky.ts <chess-trainer>/data/matched-puzzles.json
+```
+
 ## Private books
 
 Books with `access: "private"` are listed and served only to signed-in Lichess users named

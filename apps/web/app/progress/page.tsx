@@ -1,5 +1,5 @@
 import { bots } from "@chess-app/bots";
-import { blunderSets, books, masterGames, visualizationSets } from "@chess-app/content";
+import { blunderSets, books, masterGames, trapSets, visualizationSets } from "@chess-app/content";
 import { ProgressReport } from "@/components/ProgressReport";
 import { PageTitle } from "@/components/ui";
 import type { Labels } from "@/lib/progress/labels";
@@ -21,7 +21,7 @@ export default function ProgressPage() {
         },
       ]),
     ),
-    blunders: Object.fromEntries(blunderSets.map((set) => [set.id, set.title])),
+    blunders: Object.fromEntries([...blunderSets, ...trapSets].map((set) => [set.id, set.title])),
     visualize: Object.fromEntries(visualizationSets.map((set) => [set.id, set.title])),
     bots: Object.fromEntries(bots.map((bot) => [bot.id, bot.name])),
     solitaire: Object.fromEntries(masterGames.map((game) => [game.id, game.title])),

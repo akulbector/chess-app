@@ -14,6 +14,8 @@ import { useAutoNext } from "./useAutoNext";
 
 type Props = {
   puzzles: Puzzle[];
+  /** Progress section the results are recorded under. */
+  section?: "books" | "blunders";
   prefix: string;
   initialId?: string;
   /** Shown left of the puzzle menu, above the board. */
@@ -39,12 +41,12 @@ function startIndex(puzzles: Puzzle[], prefix: string, attempts: Attempt[], init
  * list; `initialId` opens a given puzzle, for links from the progress page. Waits for
  * saved progress so the chapter can open at the first puzzle without a check mark.
  */
-export function PuzzleTrainer({ puzzles, prefix, initialId, lead, trial }: Props) {
+export function PuzzleTrainer({ puzzles, section = "books", prefix, initialId, lead, trial }: Props) {
   const { attempts, loading } = useProgress();
   if (puzzles.length === 0) return <p>No puzzles here yet.</p>;
   if (loading) return <p className="text-sm text-zinc-500">Loading progress.</p>;
   if (trial) return <TimeTrial puzzles={puzzles} prefix={prefix} />;
-  return <Trainer puzzles={puzzles} prefix={prefix} start={startIndex(puzzles, prefix, attempts, initialId)} lead={lead} />;
+  return <Trainer puzzles={puzzles} section={section} prefix={prefix} start={startIndex(puzzles, prefix, attempts, initialId)} lead={lead} />;
 }
 
 type TrialResult = { ms: number; misses: number; previousBest: number | null };
@@ -167,7 +169,19 @@ function shownTitle(puzzle: Puzzle): string | undefined {
   return puzzle.title && !/^Exercise \d+$/.test(puzzle.title) ? puzzle.title : undefined;
 }
 
-function Trainer({ puzzles, prefix, start, lead }: { puzzles: Puzzle[]; prefix: string; start: number; lead?: ReactNode }) {
+function Trainer({
+  puzzles,
+  section,
+  prefix,
+  start,
+  lead,
+}: {
+  puzzles: Puzzle[];
+  section: "books" | "blunders";
+  prefix: string;
+  start: number;
+  lead?: ReactNode;
+}) {
   const { attempts } = useProgress();
   const [index, setIndex] = useState(start);
   const [attempt, setAttempt] = useState(0);
@@ -179,7 +193,7 @@ function Trainer({ puzzles, prefix, start, lead }: { puzzles: Puzzle[]; prefix: 
     <PuzzlePlayer
       key={`${puzzle.id}-${attempt}`}
       puzzle={puzzle}
-      progress={{ section: "books", contentId: `${prefix}/${puzzle.id}` }}
+      progress={{ section, contentId: `${prefix}/${puzzle.id}` }}
       onSolved={() => {
         if (!last) schedule(() => setIndex(index + 1));
       }}

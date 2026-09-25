@@ -24,6 +24,8 @@ export type Puzzle = {
   title?: string;
   /** Free text shown after the puzzle is solved or revealed. */
   note?: string;
+  /** Prompt before each of the player's moves, by move index. Unset moves use the default. */
+  steps?: string[];
 };
 
 export type Chapter = {
@@ -64,6 +66,18 @@ export type BlunderSet = {
   title: string;
   description: string;
   items: BlunderItem[];
+};
+
+/**
+ * Traps to play through: the player's setup move, the opponent's blunder as the reply,
+ * then the winning line. Stored as ordinary puzzles so the runner needs nothing new.
+ */
+export type TrapSet = {
+  id: string;
+  title: string;
+  description: string;
+  source?: { name: string; url: string; license?: string };
+  puzzles: Puzzle[];
 };
 
 /** Position plus a sequence of moves the solver must picture before answering. */

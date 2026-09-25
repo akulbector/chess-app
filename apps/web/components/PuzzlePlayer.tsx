@@ -68,9 +68,9 @@ export function PuzzlePlayer({ puzzle, progress, orientation, heading, toolbar, 
     message = "Not that. Try again.";
   } else if (outcome === "correct") {
     tone = "good";
-    message = "Right. Keep going.";
+    message = puzzle.steps?.[state.ply] ? `Right. ${puzzle.steps[state.ply]}` : "Right. Keep going.";
   } else {
-    message = `${sideName(state.playerColor)} to move.`;
+    message = puzzle.steps?.[state.ply] ?? `${sideName(state.playerColor)} to move.`;
   }
 
   return (

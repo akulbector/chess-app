@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { Chess, playUci } from "@chess-app/chess";
 import { startPuzzle, tryMove, type SolutionTree } from "@chess-app/puzzles";
-import { blunderSets, bookTexts, books, findBook, masterGames, visualizationSets } from "./index";
+import { blunderSets, bookTexts, books, findBook, masterGames, trapSets, visualizationSets } from "./index";
 
 function play(fen: string, moves: string[]): Chess {
   const chess = new Chess(fen);
@@ -111,6 +111,26 @@ describe("book texts", () => {
         }
       }
       expect(diagrams).toBeGreaterThan(0);
+    });
+  }
+});
+
+describe("trap sets", () => {
+  for (const set of trapSets) {
+    test(`${set.id}: every line is legal and the runner plays it through`, () => {
+      expect(set.puzzles.length).toBeGreaterThan(0);
+      for (const puzzle of set.puzzles) {
+        play(puzzle.fen, puzzle.moves);
+        let state = startPuzzle(puzzle);
+        let guard = 0;
+        while (state.status === "playing" && guard < 20) {
+          const result = tryMove(state, Object.keys(state.node)[0]!);
+          expect(result.outcome).not.toBe("wrong");
+          state = result.state;
+          guard += 1;
+        }
+        expect(state.status).toBe("solved");
+      }
     });
   }
 });

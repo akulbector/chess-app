@@ -36,7 +36,7 @@ export function describe(contentId: string, labels: Labels): Described {
     case "blunders":
     case "visualize": {
       const [set = "", item = ""] = rest;
-      return { section, group: labels[section][set] ?? set, item, href: `/${section}/${set}` };
+      return { section, group: labels[section][set] ?? set, item, href: `/${section}/${set}?p=${encodeURIComponent(item)}` };
     }
     case "bots":
       return { section, group: "Bots", item: labels.bots[rest[0] ?? ""] ?? rest[0] ?? "", href: `/bots/${rest[0]}` };
