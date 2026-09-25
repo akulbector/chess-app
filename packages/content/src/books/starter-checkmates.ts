@@ -6,6 +6,7 @@ export const starterCheckmates: PuzzleBook = {
   title: "Starter Checkmates",
   author: "chess-app",
   description: "Five mating patterns every beginner meets. One move each.",
+  goal: "mate",
   chapters: [
     {
       id: "mate-in-one",

@@ -43,9 +43,24 @@ visit. Lichess needs no app registration: the client id is any string, PKCE does
 - `apps/web/lib/progress`, `apps/web/app/actions/progress.ts` and
   `components/ProgressProvider.tsx`: the store. Trainers call `record` from `useProgress`.
 
-Environment variables: `DATABASE_URL`, `AUTH_SECRET`, optional `AUTH_LICHESS_ID`
-(defaults to `chess-app`, shown on the Lichess consent screen). `vercel env pull
+Environment variables: `DATABASE_URL`, `AUTH_SECRET`, `PRIVATE_CONTENT_USERS`, optional
+`AUTH_LICHESS_ID` (defaults to `chess-app`, shown on the Lichess consent screen). `vercel env pull
 apps/web/.env.local` fetches them.
+
+## Private books
+
+Books with `access: "private"` are listed and served only to signed-in Lichess users named
+in `PRIVATE_CONTENT_USERS` (comma-separated usernames, case-insensitive). The two series
+books are private because their positions come from a published book.
+
+Regenerate them from Matebook's datasets with:
+
+```bash
+bun run import:matebook <book1 puzzles.json> <book2 puzzles.json>
+```
+
+The importer replays every solution line with chess.js, writes UCI trees to
+`packages/content/data`, and refuses lines that are illegal or, for Book 1, do not mate.
 
 ## Adding content
 

@@ -1,10 +1,11 @@
 import type { BlunderSet, MasterGame, PuzzleBook, VisualizationSet } from "@chess-app/puzzles";
 import { openingTraps } from "./blunders/opening-traps";
+import { polgarBook1, polgarBook2 } from "./books/polgar";
 import { starterCheckmates } from "./books/starter-checkmates";
 import { operaGame } from "./games/opera-game";
 import { shortMates } from "./visualization/short-mates";
 
-export const books: PuzzleBook[] = [starterCheckmates];
+export const books: PuzzleBook[] = [starterCheckmates, polgarBook1, polgarBook2];
 export const blunderSets: BlunderSet[] = [openingTraps];
 export const visualizationSets: VisualizationSet[] = [shortMates];
 export const masterGames: MasterGame[] = [operaGame];

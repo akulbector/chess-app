@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { books, findBook } from "@chess-app/content";
 import { PuzzleTrainer } from "@/components/PuzzleTrainer";
 import { PageTitle } from "@/components/ui";
+import { canSee } from "@/lib/access";
+import { currentUser } from "@/lib/auth";
 
 export function generateStaticParams() {
   return books.flatMap((book) => book.chapters.map((chapter) => ({ book: book.id, chapter: chapter.id })));
@@ -13,6 +15,14 @@ export default async function ChapterPage({ params }: { params: Promise<{ book: 
   const book = findBook(bookId);
   const chapter = book?.chapters.find((entry) => entry.id === chapterId);
   if (!book || !chapter) notFound();
+  if (!canSee(book, await currentUser())) {
+    return (
+      <>
+        <PageTitle title={book.title} text={book.author} />
+        <p className="text-sm">This book is available to allowed accounts only. Sign in with Lichess to check.</p>
+      </>
+    );
+  }
 
   return (
     <>

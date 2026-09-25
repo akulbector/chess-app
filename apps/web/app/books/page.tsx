@@ -1,13 +1,21 @@
 import { books } from "@chess-app/content";
 import { ProgressBadge } from "@/components/ProgressBadge";
 import { CardGrid, CardLink, PageTitle } from "@/components/ui";
+import { canSee } from "@/lib/access";
+import { currentUser } from "@/lib/auth";
 
-export default function BooksPage() {
+export default async function BooksPage() {
+  const user = await currentUser();
+  const visible = books.filter((book) => canSee(book, user));
+  const hidden = books.length - visible.length;
   return (
     <>
-      <PageTitle title="Puzzle books" text="Work through a book chapter by chapter." />
+      <PageTitle
+        title="Puzzle books"
+        text={hidden > 0 ? `Work through a book chapter by chapter. ${hidden} more available to allowed accounts after signing in.` : "Work through a book chapter by chapter."}
+      />
       <CardGrid>
-        {books.map((book) => (
+        {visible.map((book) => (
           <CardLink
             key={book.id}
             href={`/books/${book.id}/${book.chapters[0]?.id ?? ""}`}

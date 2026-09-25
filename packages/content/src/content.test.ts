@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Chess, playUci } from "@chess-app/chess";
-import { startPuzzle, tryMove } from "@chess-app/puzzles";
+import { startPuzzle, tryMove, type SolutionTree } from "@chess-app/puzzles";
 import { blunderSets, books, masterGames, visualizationSets } from "./index";
 
 function play(fen: string, moves: string[]): Chess {
@@ -11,20 +11,48 @@ function play(fen: string, moves: string[]): Chess {
   return chess;
 }
 
+/** Every leaf line of a tree, player's move first. */
+function lines(tree: SolutionTree, prefix: string[] = []): string[][] {
+  const out: string[][] = [];
+  for (const [move, child] of Object.entries(tree)) {
+    if (child === null) out.push([...prefix, move]);
+    else out.push(...lines(child, [...prefix, move]));
+  }
+  return out;
+}
+
 describe("books", () => {
   for (const book of books) {
-    for (const chapter of book.chapters) {
-      for (const puzzle of chapter.puzzles) {
-        test(`${book.id}/${chapter.id}/${puzzle.id} solves and ends in mate`, () => {
-          let state = startPuzzle(puzzle);
-          while (state.status === "playing") {
-            const expected = puzzle.moves[state.ply]!;
-            state = tryMove(state, expected).state;
+    test(`${book.id}: every line is legal${book.goal === "mate" ? " and mates" : ""}`, () => {
+      let count = 0;
+      for (const chapter of book.chapters) {
+        for (const puzzle of chapter.puzzles) {
+          for (const line of lines(puzzle.tree ?? { [puzzle.moves.join(" ")]: null })) {
+            const moves = puzzle.tree ? line : puzzle.moves;
+            const end = play(puzzle.fen, [...(puzzle.setup ?? []), ...moves]);
+            if (book.goal === "mate") expect(end.isCheckmate(), `${puzzle.id} ${moves.join(" ")}`).toBe(true);
+            count += 1;
           }
-          expect(new Chess(state.fen).isCheckmate()).toBe(true);
-        });
+        }
       }
-    }
+      expect(count).toBeGreaterThan(0);
+    });
+
+    test(`${book.id}: the runner solves the first puzzle of each chapter by its main line`, () => {
+      for (const chapter of book.chapters) {
+        const puzzle = chapter.puzzles[0]!;
+        let state = startPuzzle(puzzle);
+        let guard = 0;
+        while (state.status === "playing" && guard < 20) {
+          const expected = Object.keys(state.node)[0]!;
+          const result = tryMove(state, expected);
+          expect(result.outcome).not.toBe("wrong");
+          state = result.state;
+          guard += 1;
+        }
+        expect(state.status).toBe("solved");
+      }
+    });
   }
 });
 

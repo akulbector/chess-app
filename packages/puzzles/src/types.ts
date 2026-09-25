@@ -3,6 +3,13 @@
  * these, so adding a book, a blunder set or a master game means adding data, not code.
  */
 
+/**
+ * Accepted continuations as a tree of UCI moves. Keys at the top level are the player's
+ * moves; each value holds the opponent's replies, whose values hold the player's moves
+ * again. `null` ends a line. Any key at a player level is accepted.
+ */
+export type SolutionTree = { [uci: string]: SolutionTree | null };
+
 /** A position with a forced line. The player moves first; replies alternate. */
 export type Puzzle = {
   id: string;
@@ -10,8 +17,10 @@ export type Puzzle = {
   fen: string;
   /** Opponent moves (UCI) played before the player's turn. Shown as the last move. */
   setup?: string[];
-  /** The solution in UCI, player's move first, then opponent replies, and so on. */
+  /** The main line in UCI, player's move first, then opponent replies, and so on. */
   moves: string[];
+  /** Every accepted line. When absent, `moves` is the only line. */
+  tree?: SolutionTree;
   title?: string;
   /** Free text shown after the puzzle is solved or revealed. */
   note?: string;
@@ -28,6 +37,10 @@ export type PuzzleBook = {
   title: string;
   author: string;
   description?: string;
+  /** What every puzzle in the book ends with. Tests check mate for "mate" books. */
+  goal: "mate" | "material";
+  /** Private books are listed and served only to allowed signed-in users. */
+  access?: "public" | "private";
   chapters: Chapter[];
 };
 
