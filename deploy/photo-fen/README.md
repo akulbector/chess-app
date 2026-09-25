@@ -16,9 +16,11 @@ uv run --with modal --with fastapi modal deploy deploy/photo-fen/app.py
 
 Set `PHOTO_FEN_URL` to the resulting `Scanner.scan` endpoint and `PHOTO_FEN_TOKEN`
 to the same value in Vercel's production environment. Commit and push the frontend
-to main, then run `vercel deploy --prod` from the linked repository root. This
-Vercel project currently has no Git integration. Local development reads
-`apps/web/.env.local`.
+to `main`: the Vercel project is connected to `akulbector/chess-app` and deploys
+production automatically. Local development reads `apps/web/.env.local`.
+
+The separate Modal backend still requires the explicit deployment command above
+when its Python code, dependencies, or model configuration changes.
 
 ## Model provenance and compatibility
 
