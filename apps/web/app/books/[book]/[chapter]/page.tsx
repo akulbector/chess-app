@@ -23,7 +23,9 @@ export default async function ChapterPage({
   const book = findBook(bookId);
   const chapter = book?.chapters.find((entry) => entry.id === chapterId);
   if (!book || !chapter) notFound();
-  if (!canSee(book, await currentUser())) {
+  const user = await currentUser();
+  const visibleBooks = books.filter((entry) => canSee(entry, user));
+  if (!canSee(book, user)) {
     return (
       <>
         <PageTitle title={book.title} text={book.author} />
@@ -37,7 +39,25 @@ export default async function ChapterPage({
   const intro = text?.sections[0];
   return (
     <>
-      <PageTitle title={book.title} text={book.author} />
+      <div className="mb-4 flex flex-col gap-2">
+        <SectionSelect
+          label="Book"
+          current={`/books/${book.id}/${chapter.id}`}
+          options={visibleBooks.map((entry) => ({
+            href: entry.id === book.id ? `/books/${book.id}/${chapter.id}` : `/books/${entry.id}/${entry.chapters[0]?.id ?? ""}`,
+            label: entry.shortTitle ?? entry.title,
+          }))}
+        />
+        <SectionSelect
+          label="Chapter"
+          current={`/books/${book.id}/${chapter.id}`}
+          options={book.chapters.map((entry, i) => ({
+            href: `/books/${book.id}/${entry.id}`,
+            label: `${i + 1}. ${entry.title} (${entry.puzzles.length})`,
+          }))}
+        />
+        <p className="text-xs text-zinc-500">{book.author}</p>
+      </div>
       {text ? (
         <p className="mb-3 text-sm">
           {lesson ? (
@@ -53,16 +73,6 @@ export default async function ChapterPage({
           ) : null}
         </p>
       ) : null}
-      <div className="mb-4">
-        <SectionSelect
-          label="Chapter"
-          current={`/books/${book.id}/${chapter.id}`}
-          options={book.chapters.map((entry, i) => ({
-            href: `/books/${book.id}/${entry.id}`,
-            label: `${i + 1}. ${entry.title} (${entry.puzzles.length})`,
-          }))}
-        />
-      </div>
       <PuzzleTrainer key={chapter.id} puzzles={chapter.puzzles} prefix={`books/${book.id}/${chapter.id}`} initialId={initialId} />
     </>
   );

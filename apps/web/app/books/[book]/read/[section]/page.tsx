@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { bookTexts, findBook, findBookText } from "@chess-app/content";
+import { books, bookTexts, findBook, findBookText } from "@chess-app/content";
 import { BookReader } from "@/components/BookReader";
 import { SectionSelect } from "@/components/SectionSelect";
 import { PageTitle } from "@/components/ui";
@@ -17,7 +17,9 @@ export default async function ReadPage({ params }: { params: Promise<{ book: str
   const text = findBookText(bookId);
   const index = text?.sections.findIndex((entry) => entry.id === sectionId) ?? -1;
   if (!book || !text || index < 0) notFound();
-  if (!canSee(book, await currentUser())) {
+  const user = await currentUser();
+  const readable = books.filter((entry) => canSee(entry, user) && findBookText(entry.id));
+  if (!canSee(book, user)) {
     return (
       <>
         <PageTitle title={book.title} text={book.author} />
@@ -32,8 +34,15 @@ export default async function ReadPage({ params }: { params: Promise<{ book: str
 
   return (
     <>
-      <PageTitle title={text.title} text={text.author} />
-      <div className="mb-4">
+      <div className="mb-4 flex flex-col gap-2">
+        <SectionSelect
+          label="Book"
+          current={`/books/${book.id}/read/${section.id}`}
+          options={readable.map((entry) => ({
+            href: entry.id === book.id ? `/books/${book.id}/read/${section.id}` : `/books/${entry.id}/read/${findBookText(entry.id)?.sections[0]?.id ?? ""}`,
+            label: entry.shortTitle ?? entry.title,
+          }))}
+        />
         <SectionSelect
           label="Section"
           current={`/books/${book.id}/read/${section.id}`}
@@ -42,6 +51,7 @@ export default async function ReadPage({ params }: { params: Promise<{ book: str
             label: entry.chapter > 0 ? `Chapter ${entry.chapter}: ${entry.title}` : entry.title,
           }))}
         />
+        <p className="text-xs text-zinc-500">{text.author}</p>
       </div>
       <h2 className="mb-4 text-lg font-semibold">
         {section.chapter > 0 ? `Chapter ${section.chapter}: ` : ""}

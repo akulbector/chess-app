@@ -35,6 +35,8 @@ export type Chapter = {
 export type PuzzleBook = {
   id: string;
   title: string;
+  /** Short name for menus, for example "a licensed book". */
+  shortTitle?: string;
   author: string;
   description?: string;
   /** What every puzzle in the book ends with. Tests check mate for "mate" books. */

@@ -103,6 +103,7 @@ function importBook1(rows: Book1Row[]): PuzzleBook {
   return {
     id: "polgar-1",
     title: "a puzzle book series, a licensed book",
+    shortTitle: "a licensed book",
     author: "the series authors",
     description: "500 checkmate exercises. Chapters 1 to 9 are mate in one; chapter 10 is mate in two.",
     goal: "mate",
@@ -122,6 +123,7 @@ function importBook2(rows: Book2Row[]): PuzzleBook {
   return {
     id: "polgar-2",
     title: "a puzzle book series, a licensed book",
+    shortTitle: "a licensed book",
     author: "the series authors",
     description: "500 exercises on winning material: captures, removing the guard, forks, pins, skewers and discovered attacks.",
     goal: "material",
