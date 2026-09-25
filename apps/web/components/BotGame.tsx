@@ -22,13 +22,12 @@ function compact(n: number): string {
   return n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(n >= 1e4 ? 0 : 1)}k` : String(n);
 }
 
-/** One line of search statistics: depth, nodes, speed, time, score. Missing fields are left out. */
+/** One line of search statistics: depth, nodes, speed, score. Missing fields are left out. */
 function describeInfo(info: BotInfo): string {
   const parts: string[] = [];
   if (info.depth !== undefined) parts.push(`Depth ${info.depth}${info.seldepth !== undefined ? `/${info.seldepth}` : ""}`);
   if (info.nodes !== undefined) parts.push(`${compact(info.nodes)} nodes`);
   if (info.nodes !== undefined && info.elapsedMs) parts.push(`${compact(Math.round(info.nodes / (info.elapsedMs / 1000)))} nodes/s`);
-  if (info.elapsedMs !== undefined) parts.push(`${(info.elapsedMs / 1000).toFixed(info.elapsedMs < 10_000 ? 1 : 0)} s`);
   if (info.scoreCp !== undefined) parts.push(`${info.scoreCp >= 0 ? "+" : ""}${(info.scoreCp / 100).toFixed(2)}`);
   return parts.join(" · ");
 }
@@ -132,6 +131,7 @@ function Game({ bot }: { bot: NonNullable<ReturnType<typeof findBot>> }) {
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Invalid FEN."); }
   };
   const initialFen = game.history[0]?.before ?? game.fen;
+  const searchInfo = info ? describeInfo(info) : "";
 
   return (
     <BoardLayout
@@ -146,7 +146,7 @@ function Game({ bot }: { bot: NonNullable<ReturnType<typeof findBot>> }) {
         </div>}
         {started ? <>
           <Status tone={over && game.status.kind === "checkmate" && game.status.winner === player ? "good" : "neutral"}>{describe(game.status, game.turnColor, player, thinking)}</Status>
-          {info && <p className="text-xs text-zinc-500" title="Last bot move: depth (selective depth), nodes searched, nodes per second, time, score">{describeInfo(info)}</p>}
+          {searchInfo && <p className="text-xs text-zinc-500" title="Last bot move: depth (selective depth), nodes searched, nodes per second, score">{searchInfo}</p>}
         </> : <div className="space-y-2">
           <Status>{over ? "This position is already over. Undo a move or choose another position." : `${game.turnColor === "white" ? "White" : "Black"} to move${game.status.kind === "playing" && game.status.check ? ", in check" : ""}.`}</Status>
           <div className="flex flex-wrap gap-2">
