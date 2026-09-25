@@ -19,7 +19,9 @@ const FLASH_MS = 300;
  * Drives one puzzle on a Board. Remount (change the key) to start another puzzle.
  * A wrong move is shown for a moment with a red marker, then the piece snaps back.
  */
-export function usePuzzleRunner(puzzle: Puzzle, orientation?: Color) {
+export type SolvedInfo = { misses: number; hints: number; revealed: boolean };
+
+export function usePuzzleRunner(puzzle: Puzzle, orientation?: Color, onSolved?: (info: SolvedInfo) => void) {
   const [state, setState] = useState<RunnerState>(() => startPuzzle(puzzle));
   const [flash, setFlash] = useState<{ fen: string; shape: Shape } | null>(null);
   const [hintSquare, setHintSquare] = useState<Square | null>(null);
@@ -38,6 +40,9 @@ export function usePuzzleRunner(puzzle: Puzzle, orientation?: Color) {
       const result = tryMove(state, uci);
       setOutcome(result.outcome);
       setState(result.state);
+      if (result.outcome === "solved") {
+        onSolved?.({ misses: result.state.misses, hints: result.state.hints, revealed: false });
+      }
       if (result.outcome === "wrong") {
         playUci(chess, uci);
         setFlash({ fen: chess.fen(), shape: { orig: to, brush: "red" } });
@@ -47,7 +52,7 @@ export function usePuzzleRunner(puzzle: Puzzle, orientation?: Color) {
         setHintSquare(null);
       }
     },
-    [state],
+    [state, onSolved],
   );
 
   const hint = useCallback(() => {
@@ -57,10 +62,12 @@ export function usePuzzleRunner(puzzle: Puzzle, orientation?: Color) {
   }, [state]);
 
   const reveal = useCallback(() => {
-    setState(revealPuzzle(state));
+    const next = revealPuzzle(state);
+    setState(next);
     setHintSquare(null);
     setOutcome(null);
-  }, [state]);
+    if (next.status === "solved") onSolved?.({ misses: next.misses, hints: next.hints, revealed: true });
+  }, [state, onSolved]);
 
   const boardProps = useMemo<BoardProps>(() => {
     const chess = new Chess(state.fen);

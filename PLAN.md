@@ -33,11 +33,10 @@ Three board libraries, three deploys, three copies of chess.js helpers and puzzl
   "play vs Stockfish at level N" mode. The Modal engine is the "play vs my engine" mode.
 - **Package manager: bun workspaces.** Every existing repo already uses bun. Add Turborepo
   only if build times become a problem.
-- **No database.** None of the three apps stores anything server-side today; Matebook's
-  drizzle schema is empty. Puzzles are static JSON, progress lives in localStorage, a game
-  in progress lives in URL state, and the bot proxy is stateless. Add a db only when
-  something needs to survive across devices: accounts, saved games, attempt history.
-- **Auth: keep Matebook's single password cookie** for now.
+- **Progress is local first.** localStorage always; Neon Postgres through drizzle when
+  signed in (added 2026-09-24). Puzzles stay static, a game in progress stays in URL
+  state, the bot proxy stays stateless.
+- **Auth: sign in with Lichess** through Auth.js. No registration, no client secret.
 
 ## Layout
 

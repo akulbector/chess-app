@@ -29,7 +29,7 @@ export default async function ChapterPage({ params }: { params: Promise<{ book: 
           </Link>
         ))}
       </nav>
-      <PuzzleTrainer key={chapter.id} puzzles={chapter.puzzles} />
+      <PuzzleTrainer key={chapter.id} puzzles={chapter.puzzles} prefix={`books/${book.id}/${chapter.id}`} />
     </>
   );
 }

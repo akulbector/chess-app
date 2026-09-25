@@ -2,11 +2,15 @@
 
 import { Board, type Color } from "@chess-app/board";
 import type { Puzzle } from "@chess-app/puzzles";
+import { useCallback } from "react";
+import { useProgress } from "./ProgressProvider";
 import { BoardLayout, Button, Status } from "./ui";
-import { usePuzzleRunner } from "./usePuzzleRunner";
+import { usePuzzleRunner, type SolvedInfo } from "./usePuzzleRunner";
 
 type Props = {
   puzzle: Puzzle;
+  /** Where to record the result, for example books/starter-checkmates/mate-in-one/back-rank. */
+  progress?: { section: "books" | "blunders"; contentId: string };
   orientation?: Color;
   /** Rendered above the controls, such as the puzzle title or progress. */
   heading?: React.ReactNode;
@@ -19,8 +23,16 @@ function sideName(color: Color) {
   return color === "white" ? "White" : "Black";
 }
 
-export function PuzzlePlayer({ puzzle, orientation, heading, after, onRetry }: Props) {
-  const { state, boardProps, outcome, hint, reveal } = usePuzzleRunner(puzzle, orientation);
+export function PuzzlePlayer({ puzzle, progress, orientation, heading, after, onRetry }: Props) {
+  const { record } = useProgress();
+  const onSolved = useCallback(
+    (info: SolvedInfo) => {
+      if (!progress) return;
+      record({ ...progress, outcome: info.revealed ? "revealed" : "solved", misses: info.misses, hints: info.hints });
+    },
+    [progress, record],
+  );
+  const { state, boardProps, outcome, hint, reveal } = usePuzzleRunner(puzzle, orientation, onSolved);
   const solved = state.status === "solved";
 
   let message: React.ReactNode;

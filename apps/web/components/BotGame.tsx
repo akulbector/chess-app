@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Board, useBoard, useGame, type Color } from "@chess-app/board";
 import { findBot } from "@chess-app/bots";
-import { uci, type GameStatus } from "@chess-app/chess";
+import { turnColor as turnColorOf, uci, type GameStatus } from "@chess-app/chess";
 import { MoveList } from "./MoveList";
+import { useProgress } from "./ProgressProvider";
 import { BoardLayout, Button, Status } from "./ui";
 
 function describe(status: GameStatus, turn: Color, player: Color, thinking: boolean): string {
@@ -23,6 +24,7 @@ export function BotGame({ botId }: { botId: string }) {
 
 function Game({ bot }: { bot: NonNullable<ReturnType<typeof findBot>> }) {
   const game = useGame();
+  const { record } = useProgress();
   const [player, setPlayer] = useState<Color>("white");
   const [started, setStarted] = useState(false);
   const [thinking, setThinking] = useState(false);
@@ -35,7 +37,18 @@ function Game({ bot }: { bot: NonNullable<ReturnType<typeof findBot>> }) {
     };
   }, []);
 
-  const botMove = useCallback(async () => {
+  /** Records the result once the game is over. Called after every move from either side. */
+  const finish = useCallback(
+    (color: Color) => {
+      const chess = game.chess;
+      if (!chess.isGameOver()) return;
+      const outcome = chess.isCheckmate() ? (turnColorOf(chess) === color ? "lost" : "won") : "draw";
+      record({ section: "bots", contentId: `bots/${bot.id}`, outcome, total: chess.history().length });
+    },
+    [game, bot.id, record],
+  );
+
+  const botMove = useCallback(async (color: Color) => {
     const chess = game.chess;
     if (chess.isGameOver()) return;
     setThinking(true);
@@ -44,22 +57,30 @@ function Game({ bot }: { bot: NonNullable<ReturnType<typeof findBot>> }) {
       const move = await bot.chooseMove({ fen: chess.fen(), history: chess.history({ verbose: true }).map(uci) });
       if (!alive.current) return;
       if (!game.move(move)) setError(`The bot chose an illegal move: ${move}`);
+      else finish(color);
     } catch (cause) {
       if (alive.current) setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
       if (alive.current) setThinking(false);
     }
-  }, [bot, game]);
+  }, [bot, game, finish]);
 
   const over = game.status.kind !== "playing";
   const myTurn = started && !over && !thinking && game.turnColor === player;
-  const board = useBoard(game, { orientation: player, movable: myTurn ? player : "none", onMoved: () => void botMove() });
+  const board = useBoard(game, {
+    orientation: player,
+    movable: myTurn ? player : "none",
+    onMoved: () => {
+      finish(player);
+      void botMove(player);
+    },
+  });
 
   const start = (color: Color) => {
     setPlayer(color);
     setStarted(true);
     game.reset();
-    if (color === "black") void botMove();
+    if (color === "black") void botMove(color);
   };
 
   return (

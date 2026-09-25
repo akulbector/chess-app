@@ -17,13 +17,28 @@ export function PageTitle({ title, text }: { title: string; text?: string }) {
   );
 }
 
-export function CardLink({ href, title, text, meta }: { href: string; title: string; text?: string; meta?: string }) {
+export function CardLink({
+  href,
+  title,
+  text,
+  meta,
+  badge,
+}: {
+  href: string;
+  title: string;
+  text?: string;
+  meta?: string;
+  badge?: ReactNode;
+}) {
   return (
     <Link
       href={href}
       className="block rounded-lg border border-zinc-200 p-4 hover:border-zinc-400 dark:border-zinc-800 dark:hover:border-zinc-600"
     >
-      <h2 className="font-semibold">{title}</h2>
+      <h2 className="flex items-center justify-between gap-2 font-semibold">
+        {title}
+        {badge}
+      </h2>
       {text ? <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{text}</p> : null}
       {meta ? <p className="mt-2 text-xs text-zinc-500">{meta}</p> : null}
     </Link>

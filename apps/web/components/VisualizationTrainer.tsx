@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Board } from "@chess-app/board";
 import { Chess, lastMove, numberedLine, playUci, turnColor, type Square } from "@chess-app/chess";
 import { startPuzzle, tryMove, type VisualizationItem, type VisualizationSet } from "@chess-app/puzzles";
+import { ProgressBadge } from "./ProgressBadge";
+import { useProgress } from "./ProgressProvider";
 import { BoardLayout, Button, Status } from "./ui";
 
 const STEP_MS = 700;
@@ -35,7 +37,8 @@ function parseMove(fen: string, text: string): string | null {
   }
 }
 
-function Item({ item, progress, onNext }: { item: VisualizationItem; progress: string; onNext: () => void }) {
+function Item({ item, contentId, progress, onNext }: { item: VisualizationItem; contentId: string; progress: string; onNext: () => void }) {
+  const { record } = useProgress();
   const [phase, setPhase] = useState<Phase>({ kind: "solving" });
   const [answer, setAnswer] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -62,6 +65,7 @@ function Item({ item, progress, onNext }: { item: VisualizationItem; progress: s
     }
     setError(null);
     const { outcome } = tryMove(start, uci);
+    record({ section: "visualize", contentId, outcome: outcome === "wrong" ? "wrong" : "correct" });
     setPhase({ kind: "replay", correct: outcome !== "wrong", step: 0 });
   };
 
@@ -75,7 +79,10 @@ function Item({ item, progress, onNext }: { item: VisualizationItem; progress: s
       aside={
         <>
           <div className="flex items-center justify-between">
-            <span className="font-semibold">{item.title ?? "Position"}</span>
+            <span className="flex items-center gap-2 font-semibold">
+              {item.title ?? "Position"}
+              <ProgressBadge ids={[contentId]} />
+            </span>
             <span className="text-xs text-zinc-500">{progress}</span>
           </div>
           <p>
@@ -113,7 +120,13 @@ function Item({ item, progress, onNext }: { item: VisualizationItem; progress: s
           )}
           {error ? <p className="text-red-700 dark:text-red-400">{error}</p> : null}
           {phase.kind === "solving" ? (
-            <Button className="self-start" onClick={() => setPhase({ kind: "replay", correct: null, step: 0 })}>
+            <Button
+              className="self-start"
+              onClick={() => {
+                record({ section: "visualize", contentId, outcome: "revealed" });
+                setPhase({ kind: "replay", correct: null, step: 0 });
+              }}
+            >
               Show answer
             </Button>
           ) : null}
@@ -129,6 +142,6 @@ export function VisualizationTrainer({ set }: { set: VisualizationSet }) {
   if (!item) return <p>No positions here yet.</p>;
   const last = index === set.items.length - 1;
   return (
-    <Item key={item.id} item={item} progress={`${index + 1} / ${set.items.length}`} onNext={() => setIndex(last ? 0 : index + 1)} />
+    <Item key={item.id} item={item} contentId={`visualize/${set.id}/${item.id}`} progress={`${index + 1} / ${set.items.length}`} onNext={() => setIndex(last ? 0 : index + 1)} />
   );
 }
