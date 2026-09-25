@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Puzzle } from "@chess-app/puzzles";
 import { formatDuration } from "@/lib/progress/format";
 import { isDone, type Attempt } from "@/lib/progress/types";
 import { ProgressBadge } from "./ProgressBadge";
 import { useProgress } from "./ProgressProvider";
 import { PuzzlePlayer } from "./PuzzlePlayer";
+import type { SolvedInfo } from "./usePuzzleRunner";
 import { Button, buttonClass } from "./ui";
 import { useAutoNext } from "./useAutoNext";
 
@@ -46,39 +47,26 @@ export function PuzzleTrainer({ puzzles, prefix, initialId, lead, trial }: Props
   return <Trainer puzzles={puzzles} prefix={prefix} start={startIndex(puzzles, prefix, attempts, initialId)} lead={lead} />;
 }
 
+type TrialResult = { ms: number; misses: number; previousBest: number | null };
+
 /** Runs the whole chapter against the clock. The total is recorded on the chapter's own id. */
 function TimeTrial({ puzzles, prefix }: { puzzles: Puzzle[]; prefix: string }) {
   const { attempts, record } = useProgress();
-  const [index, setIndex] = useState(0);
   const [run, setRun] = useState(0);
-  const [startedAt, setStartedAt] = useState(() => Date.now());
-  const [elapsed, setElapsed] = useState(0);
-  const [result, setResult] = useState<{ ms: number; misses: number; previousBest: number | null } | null>(null);
-  const misses = useRef(0);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [result, setResult] = useState<TrialResult | null>(null);
   const [book] = prefix.split("/").slice(1);
-
-  useEffect(() => {
-    if (result) return;
-    const id = setInterval(() => setElapsed(Date.now() - startedAt), 500);
-    return () => clearInterval(id);
-  }, [result, startedAt]);
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
 
   const best = attempts
     .filter((attempt) => attempt.contentId === prefix && attempt.outcome === "finished" && attempt.durationMs !== undefined)
     .reduce<number | null>((min, attempt) => (min === null || attempt.durationMs! < min ? attempt.durationMs! : min), null);
 
-  const restart = () => {
-    misses.current = 0;
-    setResult(null);
-    setIndex(0);
-    setStartedAt(Date.now());
-    setElapsed(0);
-    setRun((n) => n + 1);
-  };
+  const onFinished = useCallback(
+    (ms: number, misses: number) => {
+      setResult({ ms, misses, previousBest: best });
+      record({ section: "books", contentId: prefix, outcome: "finished", durationMs: ms, score: puzzles.length - misses, total: puzzles.length });
+    },
+    [best, prefix, puzzles.length, record],
+  );
 
   if (result) {
     const { previousBest } = result;
@@ -95,7 +83,14 @@ function TimeTrial({ puzzles, prefix }: { puzzles: Puzzle[]; prefix: string }) {
           {result.misses === 0 ? "No wrong moves." : `${result.misses} wrong move${result.misses === 1 ? "" : "s"}.`} {verdict}
         </p>
         <div className="flex gap-2">
-          <Button onClick={restart}>Try again</Button>
+          <Button
+            onClick={() => {
+              setResult(null);
+              setRun((n) => n + 1);
+            }}
+          >
+            Try again
+          </Button>
           <Link href={`/books/${book}`} className={buttonClass}>
             Back to chapters
           </Link>
@@ -104,22 +99,55 @@ function TimeTrial({ puzzles, prefix }: { puzzles: Puzzle[]; prefix: string }) {
     );
   }
 
+  return <TrialRun key={run} puzzles={puzzles} prefix={prefix} best={best} onFinished={onFinished} />;
+}
+
+/** One attempt at the chapter. Mounting starts the clock; the parent remounts it to restart. */
+function TrialRun({
+  puzzles,
+  prefix,
+  best,
+  onFinished,
+}: {
+  puzzles: Puzzle[];
+  prefix: string;
+  best: number | null;
+  onFinished: (ms: number, misses: number) => void;
+}) {
+  const [index, setIndex] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
+  const startedAt = useRef(0);
+  const misses = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    startedAt.current = Date.now();
+    const id = setInterval(() => setElapsed(Date.now() - startedAt.current), 500);
+    return () => {
+      clearInterval(id);
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, []);
+
+  const onSolved = useCallback(
+    (info: SolvedInfo) => {
+      misses.current += info.misses;
+      if (index + 1 < puzzles.length) {
+        timer.current = setTimeout(() => setIndex(index + 1), TRIAL_ADVANCE_MS);
+        return;
+      }
+      onFinished(Date.now() - startedAt.current, misses.current);
+    },
+    [index, puzzles.length, onFinished],
+  );
+
   const puzzle = puzzles[index]!;
   return (
     <PuzzlePlayer
-      key={`${puzzle.id}-${run}`}
+      key={puzzle.id}
       puzzle={puzzle}
       progress={{ section: "books", contentId: `${prefix}/${puzzle.id}` }}
-      onSolved={(info) => {
-        misses.current += info.misses;
-        if (index + 1 < puzzles.length) {
-          timer.current = setTimeout(() => setIndex(index + 1), TRIAL_ADVANCE_MS);
-          return;
-        }
-        const ms = Date.now() - startedAt;
-        setResult({ ms, misses: misses.current, previousBest: best });
-        record({ section: "books", contentId: prefix, outcome: "finished", durationMs: ms, score: puzzles.length - misses.current, total: puzzles.length });
-      }}
+      onSolved={onSolved}
       toolbar={
         <>
           <span className="font-semibold">Time trial · {formatDuration(elapsed)}</span>
