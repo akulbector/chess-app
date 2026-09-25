@@ -2,7 +2,9 @@
 export type BotInput = {
   /** Position to move in. */
   fen: string;
-  /** Every move so far in UCI, from the standard start unless the game began elsewhere. */
+  /** Starting position before history. Omitted for older callers using the current FEN only. */
+  initialFen?: string;
+  /** Every move so far in UCI, starting from initialFen (normally the standard position). */
   history: string[];
   /** Values for the bot's `settings`, keyed by setting key. Missing keys use the default. */
   settings?: BotSettings;

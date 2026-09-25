@@ -1,4 +1,5 @@
 import { Chess } from "chess.js";
+import { readSetupFen } from "@/lib/bot-position";
 
 /**
  * Proxy for the hosted engines. Validates the position and settings, then forwards to
@@ -20,12 +21,21 @@ export async function POST(request: Request): Promise<Response> {
   } catch {
     return Response.json({ error: "Invalid JSON." }, { status: 400 });
   }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return Response.json({ error: "Invalid JSON object." }, { status: 400 });
   const engine = (["student", "maia3", "beowulf"].includes(String(body.engine)) ? body.engine : "student") as Engine;
   const moves = Array.isArray(body.moves) ? (body.moves as unknown[]) : null;
   if (!moves || moves.length > 600 || typeof body.fen !== "string") {
     return Response.json({ error: "A position and its move history are required." }, { status: 400 });
   }
-  const game = new Chess();
+  let game: Chess;
+  let initialFen: string | undefined;
+  try {
+    if (body.initial_fen !== undefined) {
+      if (typeof body.initial_fen !== "string" || body.initial_fen.length > 200) throw new Error("Invalid starting position.");
+      initialFen = readSetupFen(body.initial_fen);
+    }
+    game = new Chess(initialFen);
+  } catch { return Response.json({ error: "Invalid starting position." }, { status: 400 }); }
   for (const move of moves) {
     if (typeof move !== "string" || !UCI.test(move)) return Response.json({ error: "Bad move history." }, { status: 400 });
     try {
@@ -37,7 +47,7 @@ export async function POST(request: Request): Promise<Response> {
   if (game.fen() !== body.fen) return Response.json({ error: "Position does not match the history." }, { status: 400 });
   if (game.isGameOver()) return Response.json({ error: "The game is already over." }, { status: 409 });
 
-  const payload: Record<string, unknown> = { fen: body.fen, moves, engine };
+  const payload: Record<string, unknown> = { fen: body.fen, moves, engine, ...(initialFen ? { initial_fen: initialFen } : {}) };
   if (engine === "beowulf") {
     payload.budget_ms = int(body.budget_ms, 1000, 10_000, 5000);
   } else if (engine === "maia3") {

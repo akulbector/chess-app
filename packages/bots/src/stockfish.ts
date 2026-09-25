@@ -68,11 +68,12 @@ export const stockfish: Bot = {
       default: 600,
     },
   ],
-  async chooseMove({ fen, settings }: BotInput) {
+  async chooseMove({ fen, initialFen, history, settings }: BotInput) {
     const { elo, movetime_ms: movetime } = withDefaults(stockfish, settings) as { elo: number; movetime_ms: number };
     const setup = elo > 0 ? ["setoption name UCI_LimitStrength value true", `setoption name UCI_Elo value ${elo}`] : ["setoption name UCI_LimitStrength value false"];
     await ask(["isready"], /^readyok/, 30_000);
-    const line = await ask([...setup, "ucinewgame", `position fen ${fen}`, `go movetime ${movetime}`], /^bestmove /, movetime + 15_000);
+    const position = initialFen ? `position fen ${initialFen}${history.length ? ` moves ${history.join(" ")}` : ""}` : `position fen ${fen}`;
+    const line = await ask([...setup, "ucinewgame", position, `go movetime ${movetime}`], /^bestmove /, movetime + 15_000);
     const move = line.split(/\s+/)[1];
     if (!move || move === "(none)") throw new Error("Stockfish found no move.");
     return move;

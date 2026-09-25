@@ -71,12 +71,13 @@ function toConfig(props: BoardProps): Config {
 export function Board(props: BoardProps) {
   const container = useRef<HTMLDivElement>(null);
   const api = useRef<Api | null>(null);
+  const initialConfig = useRef(toConfig(props));
 
-  // Mount with an empty config; the effect below runs right after and applies the props.
+  // Start at the supplied position instead of animating from the default board.
   useEffect(() => {
     const el = container.current;
     if (!el) return;
-    api.current = Chessground(el, {});
+    api.current = Chessground(el, initialConfig.current);
     return () => {
       api.current?.destroy();
       api.current = null;

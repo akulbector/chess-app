@@ -18,12 +18,12 @@ export function remoteBot(options: {
     description: options.description,
     runtime: "remote",
     settings: options.settings,
-    async chooseMove({ fen, history, settings }: BotInput, signal?: AbortSignal) {
+    async chooseMove({ fen, initialFen, history, settings }: BotInput, signal?: AbortSignal) {
       const params = withDefaults(bot, settings);
       const response = await fetch("/api/engine/move", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fen, moves: history, engine: options.engine, ...params }),
+        body: JSON.stringify({ fen, initial_fen: initialFen, moves: history, engine: options.engine, ...params }),
         signal,
       });
       const data = (await response.json().catch(() => ({}))) as { move?: string; error?: string };

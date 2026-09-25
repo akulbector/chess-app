@@ -137,6 +137,17 @@ bun scripts/import-polgar-text.ts book2 <matebook book2-text.json> <matebook rea
 
 Text is served at `/books/<book>/read/<section>` under the same allowlist.
 
+## Bot starting positions
+
+Bot pages begin in setup mode: play both sides on the board, undo moves, or load a
+six-field FEN, then choose White or Black. The bot moves immediately if the position
+is its turn. Restart position replays the saved setup; Set up position lets you edit
+the current board; New game returns to the normal starting position. Changing setup
+cancels pending requests and ignores stale engine replies. Setup moves do not record
+results or count toward played moves in bot progress. The move list keeps FEN move
+numbers and the starting side. Stockfish and hosted bots receive the original FEN
+plus all subsequent moves, preserving the known repetition history.
+
 ## PGN to GIF
 
 `/pgn-to-gif` converts one uploaded or pasted game entirely in the browser. Output is

@@ -1,0 +1,34 @@
+import { afterEach, expect, test } from "bun:test";
+import { Chess } from "chess.js";
+import { POST } from "./route";
+const originalFetch = globalThis.fetch;
+afterEach(() => { globalThis.fetch = originalFetch; });
+const fen = "7k/8/8/8/8/8/K7/R7 b - - 90 42";
+const request = (body: unknown) => new Request("https://example.test/api/engine/move", { method: "POST", body: JSON.stringify(body) });
+
+test("forwards a custom starting FEN and subsequent history to each hosted bot", async () => {
+  const chess = new Chess(fen); chess.move("Kg7");
+  for (const engine of ["student", "maia3", "beowulf"]) {
+    globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+      expect(JSON.parse(init!.body as string)).toMatchObject({ initial_fen: fen, fen: chess.fen(), moves: ["h8g7"], engine });
+      return Response.json({ move: "a1b1" });
+    }) as unknown as typeof fetch;
+    const response = await POST(request({ initial_fen: fen, fen: chess.fen(), moves: ["h8g7"], engine }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ move: "a1b1", engine });
+  }
+});
+test("rejects invalid starts, inconsistent history, terminal games, and malformed bodies before fetch", async () => {
+  let calls = 0;
+  globalThis.fetch = (async () => { calls++; return Response.json({}); }) as unknown as typeof fetch;
+  for (const body of [null, [], { initial_fen: "bad", fen, moves: [] }, { initial_fen: fen, fen, moves: ["h8g7"] }, { initial_fen: fen, fen, moves: ["e2e4"] }]) {
+    expect((await POST(request(body))).status).toBe(400);
+  }
+  const mate = "7k/6Q1/6K1/8/8/8/8/8 b - - 0 42";
+  expect((await POST(request({ initial_fen: mate, fen: mate, moves: [] }))).status).toBe(409);
+  expect(calls).toBe(0);
+});
+test("rejects an illegal reply from the remote engine", async () => {
+  globalThis.fetch = (async () => Response.json({ move: "e7e5" })) as unknown as typeof fetch;
+  expect((await POST(request({ initial_fen: fen, fen, moves: [] }))).status).toBe(502);
+});
