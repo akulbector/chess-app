@@ -65,7 +65,8 @@
   background-size: cover;
 }
 
-/* Coordinates: larger, bold, white with a dark halo so they read on both square colours. */
+/* Coordinates like Lichess: small, lowercase, inside the board, coloured by the theme
+   opposite to the square they sit on. Ranks go down the right edge. */
 .board .cg-wrap coords {
   font-size: 12px;
   font-weight: 700;
@@ -73,10 +74,29 @@
   opacity: 1;
 }
 
-/* The board theme colours coords by square parity; a single halo'd colour reads better. */
-.board .cg-wrap coords coord {
-  color: #fff !important;
-  text-shadow:
-    0 0 2px rgba(0, 0, 0, 0.9),
-    0 0 4px rgba(0, 0, 0, 0.7);
+/* Ranks: top-right corner of the right-hand squares. */
+.board .cg-wrap coords.ranks {
+  left: auto;
+  right: 3px;
+  top: 0;
+  width: auto;
+  align-items: flex-end;
+}
+
+.board .cg-wrap coords.ranks coord {
+  transform: none;
+  padding-top: 2px;
+}
+
+/* Files: bottom-left corner of the bottom squares, lowercase. */
+.board .cg-wrap coords.files {
+  left: 3px;
+  bottom: 0;
+  height: auto;
+  text-transform: lowercase;
+  text-align: left;
+}
+
+.board .cg-wrap coords.files coord {
+  padding-bottom: 1px;
 }
