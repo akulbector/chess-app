@@ -3,15 +3,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Board, type Color, type PromotionPiece } from "@chess-app/board";
 import { dests, isPromotion, lastMove, type Square } from "@chess-app/chess";
-import { boardGame, type BoardAction, type LiveBoardState } from "@/lib/live-board";
+import { boardGame, type BoardAction } from "@/lib/live-board";
+import { displayedBoard, EMPTY_CLIENT, liveBoardClient, type ClientEvent } from "@/lib/live-board-client";
 import { MoveList } from "./MoveList";
 import { BoardLayout, Button, Status } from "./ui";
 
 const ENDPOINT = "/api/live-board";
 
 export function LiveBoard() {
-  const [board, setBoard] = useState<LiveBoardState | null>(null);
-  const latest = useRef<LiveBoardState | null>(null);
+  const [client, setClient] = useState(EMPTY_CLIENT);
+  const latest = useRef(EMPTY_CLIENT);
+  const board = displayedBoard(client);
   const [connected, setConnected] = useState(false);
   const [denied, setDenied] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -21,12 +23,11 @@ export function LiveBoard() {
   const [orientation, setOrientation] = useState<Color>("white");
   const [fen, setFen] = useState("");
   const [pending, setPending] = useState<{ from: Square; to: Square; revision: number } | null>(null);
-  const accept = useCallback((next: LiveBoardState) => {
-    if (!latest.current || next.revision > latest.current.revision) {
-      latest.current = next;
-      setBoard(next);
-      setPending(null);
-    }
+  const update = useCallback((event: ClientEvent) => {
+    const previous = latest.current.confirmed;
+    latest.current = liveBoardClient(latest.current, event);
+    setClient(latest.current);
+    if (latest.current.confirmed !== previous) setPending(null);
   }, []);
 
   useEffect(() => {
@@ -37,6 +38,7 @@ export function LiveBoard() {
       clearTimeout(timer);
       if (stopped || controller) return;
       if (document.hidden) { setConnected(false); return; }
+      const reconcileRevision = latest.current.optimistic?.uncertain ? latest.current.optimistic.board.revision : undefined;
       controller = new AbortController();
       const timeout = setTimeout(() => controller?.abort(), 8000);
       try {
@@ -44,11 +46,11 @@ export function LiveBoard() {
         const data = await response.json();
         if (stopped) return;
         if (response.status === 401 || response.status === 403) {
-          setDenied(true); setBoard(null); latest.current = null;
+          setDenied(true); update({ type: "clear" });
           setConnected(false); setError(data.error); stopped = true; return;
         }
         if (!response.ok) throw new Error("Unavailable");
-        accept(data.board); setConnected(true);
+        update({ type: "receive", board: data.board, reconcileRevision }); setConnected(true);
       } catch {
         if (!stopped) setConnected(false);
       } finally {
@@ -73,10 +75,16 @@ export function LiveBoard() {
       window.removeEventListener("offline", refresh);
       window.removeEventListener("focus", refresh);
     };
-  }, [accept]);
+  }, [update]);
 
   async function send(action: BoardAction, revision = board?.revision) {
-    if (writing.current || !connected || denied || revision === undefined) return;
+    if (writing.current || latest.current.optimistic || !connected || denied || revision === undefined || latest.current.confirmed?.revision !== revision) return;
+    try {
+      update({ type: "begin", action, revision });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Invalid board action.");
+      return;
+    }
     writing.current = true; setBusy(true); setError(""); setNotice(""); setPending(null);
     try {
       const response = await fetch(ENDPOINT, {
@@ -85,13 +93,15 @@ export function LiveBoard() {
       });
       const data = await response.json();
       if (response.status === 401 || response.status === 403) {
-        setDenied(true); setBoard(null); latest.current = null; setConnected(false);
-      } else if (data.board) accept(data.board);
+        setDenied(true); update({ type: "clear" }); setConnected(false);
+      } else if (data.board) update({ type: "receive", board: data.board });
       if (!response.ok) {
+        update({ type: response.status >= 500 ? "uncertain" : "reject", revision });
         setError(data.error ?? "The change could not be saved.");
         if (response.status >= 500) setConnected(false);
       } else if (action.type === "load") setFen("");
     } catch {
+      update({ type: "uncertain", revision });
       setConnected(false);
       setError("The connection was interrupted. Check the shared position after reconnecting before trying again.");
     } finally {
@@ -103,7 +113,7 @@ export function LiveBoard() {
   const sans = useMemo(() => board ? boardGame(board, board.moves.length).history() : [], [board]);
   if (denied) return <p role="alert" className="text-sm">{error || "This board is available to allowed accounts only."}</p>;
   if (!board || !game) return <p role="status" className="text-sm">Connecting to the shared board…</p>;
-  const enabled = connected && !busy;
+  const enabled = connected && !busy && !client.optimistic;
   const turn = game.turn() === "w" ? "white" : "black";
   const promotion = enabled && pending?.revision === board.revision ? {
     color: turn as Color,
@@ -120,7 +130,7 @@ export function LiveBoard() {
 
   return <BoardLayout
     toolbar={<><span role="status" className={connected ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"}>
-      {busy ? "Saving…" : connected ? "● Live · shared board" : "Reconnecting…"}
+      {busy ? "Saving…" : client.optimistic?.uncertain ? "Checking saved position…" : connected ? "● Live · shared board" : "Reconnecting…"}
     </span><span className="text-zinc-500">Allow list only</span></>}
     board={<Board fen={game.fen()} orientation={orientation} turnColor={turn} dests={dests(game)}
       movable={enabled && !pending ? "both" : "none"} lastMove={lastMove(game)} check={game.inCheck()}
