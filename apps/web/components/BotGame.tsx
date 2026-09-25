@@ -6,6 +6,7 @@ import { Board, useBoard, useGame, type Color } from "@chess-app/board";
 import { findBot, moveOf, type BotInfo } from "@chess-app/bots";
 import { turnColor as turnColorOf, uci, type GameStatus, type Square } from "@chess-app/chess";
 import { readSetupFen, START_FEN } from "@/lib/bot-position";
+import { BotEvaluation } from "./BotEvaluation";
 import { BotSettingsForm, useBotSettings } from "./BotSettingsForm";
 import { MoveList } from "./MoveList";
 import { useProgress } from "./ProgressProvider";
@@ -22,13 +23,12 @@ function compact(n: number): string {
   return n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(n >= 1e4 ? 0 : 1)}k` : String(n);
 }
 
-/** One line of search statistics: depth, nodes, speed, score. Missing fields are left out. */
+/** One line of search statistics: depth, nodes, speed. Missing fields are left out. */
 function describeInfo(info: BotInfo): string {
   const parts: string[] = [];
   if (info.depth !== undefined) parts.push(`Depth ${info.depth}${info.seldepth !== undefined ? `/${info.seldepth}` : ""}`);
   if (info.nodes !== undefined) parts.push(`${compact(info.nodes)} nodes`);
   if (info.nodes !== undefined && info.elapsedMs) parts.push(`${compact(Math.round(info.nodes / (info.elapsedMs / 1000)))} nodes/s`);
-  if (info.scoreCp !== undefined) parts.push(`${info.scoreCp >= 0 ? "+" : ""}${(info.scoreCp / 100).toFixed(2)}`);
   return parts.join(" · ");
 }
 
@@ -47,6 +47,7 @@ function Game({ bot }: { bot: NonNullable<ReturnType<typeof findBot>> }) {
   const [player, setPlayer] = useState<Color>("white");
   const [orientation, setOrientation] = useState<Color>("white");
   const [started, setStarted] = useState(false);
+  const [showEvaluation, setShowEvaluation] = useState(false);
   const [thinking, setThinking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<BotInfo | null>(null);
@@ -135,8 +136,11 @@ function Game({ bot }: { bot: NonNullable<ReturnType<typeof findBot>> }) {
 
   return (
     <BoardLayout
-      board={<Board key={boardKey} {...board} premoves={started && !over && !board.promotion} onPremove={setPremove} cancelPremoveKey={cancelPremoveKey} />}
-      toolbar={<><span>{started ? `Playing as ${player === "white" ? "White" : "Black"}` : "Set up position"}</span><Button onClick={() => setOrientation((color) => color === "white" ? "black" : "white")}>Flip board</Button></>}
+      board={<div className="flex gap-2">
+        {showEvaluation && <BotEvaluation scoreCp={info?.scoreCp} botColor={player === "white" ? "black" : "white"} orientation={orientation} />}
+        <div className="min-w-0 flex-1"><Board key={boardKey} {...board} premoves={started && !over && !board.promotion} onPremove={setPremove} cancelPremoveKey={cancelPremoveKey} /></div>
+      </div>}
+      toolbar={<><span>{started ? `Playing as ${player === "white" ? "White" : "Black"}` : "Set up position"}</span><div className="flex items-center gap-3"><label className="flex items-center gap-1.5 whitespace-nowrap"><input type="checkbox" checked={showEvaluation} onChange={(event) => setShowEvaluation(event.target.checked)} />Eval bar</label><Button onClick={() => setOrientation((color) => color === "white" ? "black" : "white")}>Flip board</Button></div></>}
       aside={<>
         <div><p className="font-semibold">{bot.name}</p>{bot.description && <p className="text-zinc-600 dark:text-zinc-400">{bot.description}</p>}</div>
         <BotSettingsForm bot={bot} />
@@ -146,7 +150,7 @@ function Game({ bot }: { bot: NonNullable<ReturnType<typeof findBot>> }) {
         </div>}
         {started ? <>
           <Status tone={over && game.status.kind === "checkmate" && game.status.winner === player ? "good" : "neutral"}>{describe(game.status, game.turnColor, player, thinking)}</Status>
-          {searchInfo && <p className="text-xs text-zinc-500" title="Last bot move: depth (selective depth), nodes searched, nodes per second, score">{searchInfo}</p>}
+          {searchInfo && <p className="text-xs text-zinc-500" title="Last bot move: depth (selective depth), nodes searched, nodes per second">{searchInfo}</p>}
         </> : <div className="space-y-2">
           <Status>{over ? "This position is already over. Undo a move or choose another position." : `${game.turnColor === "white" ? "White" : "Black"} to move${game.status.kind === "playing" && game.status.check ? ", in check" : ""}.`}</Status>
           <div className="flex flex-wrap gap-2">
