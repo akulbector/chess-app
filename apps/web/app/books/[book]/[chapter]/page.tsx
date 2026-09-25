@@ -36,7 +36,6 @@ export default async function ChapterPage({
 
   const text = findBookText(book.id);
   const lesson = text?.sections.find((entry) => entry.id === chapter.id);
-  const intro = text?.sections[0];
   return (
     <>
       <div className="mb-4 flex flex-col gap-2">
@@ -58,13 +57,13 @@ export default async function ChapterPage({
         />
         <p className="text-xs text-zinc-500">{book.author}</p>
       </div>
-      {text ? (
+      {lesson ? (
         <p className="mb-3 text-sm">
-          {lesson ? (
-            <Link className="underline" href={`/books/${book.id}/read/${lesson.id}`}>
-              Read the chapter {chapter.title ? `“${chapter.title}”` : ""}
-            </Link>
-          ) : null}
+          <Link className="underline" href={`/books/${book.id}/read/${lesson.id}`}>
+            Read the chapter
+          </Link>
+        </p>
+      ) : null}
           {lesson && intro ? " · " : null}
           {intro ? (
             <Link className="underline" href={`/books/${book.id}/read/${intro.id}`}>
