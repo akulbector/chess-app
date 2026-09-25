@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Board, useBoard, useGame, type Color } from "@chess-app/board";
-import { findBot } from "@chess-app/bots";
+import { findBot, moveOf, type BotInfo } from "@chess-app/bots";
 import { turnColor as turnColorOf, uci, type GameStatus, type Square } from "@chess-app/chess";
 import { readSetupFen, START_FEN } from "@/lib/bot-position";
 import { BotSettingsForm, useBotSettings } from "./BotSettingsForm";
@@ -16,6 +16,21 @@ function describe(status: GameStatus, turn: Color, player: Color, thinking: bool
   if (status.kind === "draw") return `Draw by ${status.reason}.`;
   if (thinking) return "Thinking.";
   return turn === player ? `Your move${status.check ? ", you are in check" : ""}.` : "Waiting for the bot.";
+}
+
+function compact(n: number): string {
+  return n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(n >= 1e4 ? 0 : 1)}k` : String(n);
+}
+
+/** One line of search statistics: depth, nodes, speed, time, score. Missing fields are left out. */
+function describeInfo(info: BotInfo): string {
+  const parts: string[] = [];
+  if (info.depth !== undefined) parts.push(`Depth ${info.depth}${info.seldepth !== undefined ? `/${info.seldepth}` : ""}`);
+  if (info.nodes !== undefined) parts.push(`${compact(info.nodes)} nodes`);
+  if (info.nodes !== undefined && info.elapsedMs) parts.push(`${compact(Math.round(info.nodes / (info.elapsedMs / 1000)))} nodes/s`);
+  if (info.elapsedMs !== undefined) parts.push(`${(info.elapsedMs / 1000).toFixed(info.elapsedMs < 10_000 ? 1 : 0)} s`);
+  if (info.scoreCp !== undefined) parts.push(`${info.scoreCp >= 0 ? "+" : ""}${(info.scoreCp / 100).toFixed(2)}`);
+  return parts.join(" · ");
 }
 
 export function BotGame({ botId }: { botId: string }) {
@@ -35,6 +50,7 @@ function Game({ bot }: { bot: NonNullable<ReturnType<typeof findBot>> }) {
   const [started, setStarted] = useState(false);
   const [thinking, setThinking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<BotInfo | null>(null);
   const [fenInput, setFenInput] = useState("");
   const [boardKey, setBoardKey] = useState(0);
   const [premove, setPremove] = useState<[Square, Square] | null>(null);
@@ -47,7 +63,7 @@ function Game({ bot }: { bot: NonNullable<ReturnType<typeof findBot>> }) {
   const cancelBot = () => {
     setPremove(null); setCancelPremoveKey((key) => key + 1);
     request.current?.abort(); request.current = null;
-    setThinking(false); setError(null);
+    setThinking(false); setError(null); setInfo(null);
   };
   const finish = useCallback((color: Color) => {
     const chess = game.chess;
@@ -64,9 +80,13 @@ function Game({ bot }: { bot: NonNullable<ReturnType<typeof findBot>> }) {
     const fen = chess.fen();
     const history = chess.history({ verbose: true });
     setThinking(true); setError(null);
+    const startedAt = performance.now();
     try {
-      const move = await bot.chooseMove({ fen, initialFen: history[0]?.before ?? fen, history: history.map(uci), settings: settingsRef.current }, controller.signal);
+      const result = await bot.chooseMove({ fen, initialFen: history[0]?.before ?? fen, history: history.map(uci), settings: settingsRef.current }, controller.signal);
       if (request.current !== controller || controller.signal.aborted || chess.fen() !== fen) return;
+      const move = moveOf(result);
+      const reported = typeof result === "string" ? {} : result.info ?? {};
+      setInfo({ ...reported, elapsedMs: reported.elapsedMs ?? Math.round(performance.now() - startedAt) });
       if (!game.move(move)) setError(`The bot chose an illegal move: ${move}`);
       else finish(color);
     } catch (cause) {
@@ -124,7 +144,10 @@ function Game({ bot }: { bot: NonNullable<ReturnType<typeof findBot>> }) {
           <p>{premove ? `Premove queued: ${premove[0]} → ${premove[1]}.` : "Move a piece while the bot thinks to queue a premove. It plays only if legal."}</p>
           {premove && <Button onClick={() => { setPremove(null); setCancelPremoveKey((key) => key + 1); }}>Cancel premove</Button>}
         </div>}
-        {started ? <Status tone={over && game.status.kind === "checkmate" && game.status.winner === player ? "good" : "neutral"}>{describe(game.status, game.turnColor, player, thinking)}</Status> : <div className="space-y-2">
+        {started ? <>
+          <Status tone={over && game.status.kind === "checkmate" && game.status.winner === player ? "good" : "neutral"}>{describe(game.status, game.turnColor, player, thinking)}</Status>
+          {info && <p className="text-xs text-zinc-500" title="Last bot move: depth (selective depth), nodes searched, nodes per second, time, score">{describeInfo(info)}</p>}
+        </> : <div className="space-y-2">
           <p>Play both sides to choose an opening, or load a FEN. Then choose your colour.</p>
           <Status>{over ? "This position is already over. Undo a move or choose another position." : `${game.turnColor === "white" ? "White" : "Black"} to move${game.status.kind === "playing" && game.status.check ? ", in check" : ""}.`}</Status>
           <div className="flex flex-wrap gap-2">

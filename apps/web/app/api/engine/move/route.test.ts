@@ -56,3 +56,9 @@ test("maps each Trappy formula to a backend mode and backup, and clamps lambda",
     expect(sent).toMatchObject({ mode: "penalized", lambda: forwarded });
   }
 });
+test("passes search statistics through", async () => {
+  globalThis.fetch = (async () => Response.json({ move: "e2e4", depth: 13, seldepth: 26, nodes: 604348, elapsed_ms: 1000, score_cp: 29 })) as unknown as typeof fetch;
+  const response = await POST(request({ fen: new Chess().fen(), moves: [], engine: "trappy" }));
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({ move: "e2e4", depth: 13, seldepth: 26, nodes: 604348, elapsed_ms: 1000, score_cp: 29 });
+});

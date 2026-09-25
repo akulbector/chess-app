@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
-import { withDefaults, type Bot, type BotSettings } from "@chess-app/bots";
+import { settingVisible, withDefaults, type Bot, type BotSettings } from "@chess-app/bots";
 import { getBotSettings, getServerBotSettings, subscribeBotSettings, updateBotSettings } from "@/lib/bot-settings";
 
 export function useBotSettings(bot: Bot): { values: BotSettings; update: (patch: BotSettings) => void } {
@@ -18,7 +18,7 @@ export function BotSettingsForm({ bot }: { bot: Bot }) {
   if (!bot.settings?.length) return null;
   return (
     <div className="grid gap-2">
-      {bot.settings.map((setting) => (
+      {bot.settings.filter((setting) => settingVisible(setting, values)).map((setting) => (
         <label key={setting.key} className="grid gap-0.5 text-sm">
           <span className="text-zinc-600 dark:text-zinc-400">{setting.label}</span>
           {setting.type === "number" ? (

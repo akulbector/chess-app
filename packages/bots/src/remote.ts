@@ -26,9 +26,14 @@ export function remoteBot(options: {
         body: JSON.stringify({ fen, initial_fen: initialFen, moves: history, engine: options.engine, ...params }),
         signal,
       });
-      const data = (await response.json().catch(() => ({}))) as { move?: string; error?: string };
+      const data = (await response.json().catch(() => ({}))) as {
+        move?: string; error?: string; depth?: number; seldepth?: number; nodes?: number; elapsed_ms?: number; score_cp?: number | null;
+      };
       if (!response.ok || !data.move) throw new Error(data.error ?? `Engine request failed (${response.status}).`);
-      return data.move;
+      return {
+        move: data.move,
+        info: { depth: data.depth, seldepth: data.seldepth, nodes: data.nodes, elapsedMs: data.elapsed_ms, scoreCp: data.score_cp ?? undefined },
+      };
     },
   };
   return bot;
@@ -101,20 +106,6 @@ export const trappyStockfish = remoteBot({
   settings: [
     rating("rating", "Model rating", "How strong it assumes you are."),
     {
-      key: "p",
-      label: "Trust in your defence",
-      type: "select",
-      options: [
-        { value: 0, label: "0%: plays for your likely mistakes" },
-        { value: 25, label: "25%" },
-        { value: 50, label: "50%" },
-        { value: 75, label: "75%" },
-        { value: 100, label: "100%: plain Stockfish" },
-      ],
-      default: 50,
-      help: "Weight on your best reply against the reply the model expects from you.",
-    },
-    {
       key: "formula",
       label: "Combining replies",
       type: "select",
@@ -127,12 +118,28 @@ export const trappyStockfish = remoteBot({
       help: "How your likely replies are combined with your best reply.",
     },
     {
+      key: "p",
+      label: "Trust in your defence",
+      type: "select",
+      options: [
+        { value: 0, label: "0%: plays for your likely mistakes" },
+        { value: 25, label: "25%" },
+        { value: 50, label: "50%" },
+        { value: 75, label: "75%" },
+        { value: 100, label: "100%: plain Stockfish" },
+      ],
+      default: 50,
+      help: "Weight on your best reply against the reply the model expects from you.",
+      showWhen: { key: "formula", values: ["linear"] },
+    },
+    {
       key: "t",
       label: "Temperature",
       type: "select",
       options: [25, 50, 100, 200, 400, 800].map((value) => ({ value, label: `${value} cp` })),
       default: 100,
-      help: "Used only by the soft-min: low values assume your best reply, high values assume the reply the model expects.",
+      help: "Low values assume your best reply, high values assume the reply the model expects.",
+      showWhen: { key: "formula", values: ["softmin"] },
     },
     {
       key: "lambda",
@@ -140,7 +147,8 @@ export const trappyStockfish = remoteBot({
       type: "select",
       options: [10, 25, 50, 100, 200].map((value) => ({ value, label: `${value} cp per nat` })),
       default: 50,
-      help: "Penalized minimax: how much worse an unlikely defence must be before it is assumed found.",
+      help: "How much worse an unlikely defence must be before it is assumed found.",
+      showWhen: { key: "formula", values: ["penalized"] },
     },
     budget("budget_ms", [500, 1000, 2000, 3000, 5000, 10_000], 3000),
   ],

@@ -14,8 +14,26 @@ export type BotSettings = Record<string, number | string>;
 
 /** A setting the player can change before or during a game. */
 export type BotSetting =
-  | { key: string; label: string; type: "number"; min: number; max: number; step: number; default: number; help?: string }
-  | { key: string; label: string; type: "select"; options: Array<{ value: number | string; label: string }>; default: number | string; help?: string };
+  | { key: string; label: string; type: "number"; min: number; max: number; step: number; default: number; help?: string; showWhen?: ShowWhen }
+  | { key: string; label: string; type: "select"; options: Array<{ value: number | string; label: string }>; default: number | string; help?: string; showWhen?: ShowWhen };
+
+/** Show a setting only while another setting has one of these values. Hidden settings keep their value. */
+export type ShowWhen = { key: string; values: Array<number | string> };
+
+/** Whether a setting applies under the current values. */
+export function settingVisible(setting: BotSetting, values: BotSettings): boolean {
+  return !setting.showWhen || setting.showWhen.values.includes(values[setting.showWhen.key]);
+}
+
+/** What a bot can report about its search besides the move. All fields optional. */
+export type BotInfo = { depth?: number; seldepth?: number; nodes?: number; elapsedMs?: number; scoreCp?: number };
+
+/** A move with optional search statistics. Bots may also return the bare UCI string. */
+export type BotResult = { move: string; info?: BotInfo };
+
+export function moveOf(result: string | BotResult): string {
+  return typeof result === "string" ? result : result.move;
+}
 
 /** Resolved values: the given settings over the defaults. */
 export function withDefaults(bot: { settings?: BotSetting[] }, settings?: BotSettings): BotSettings {
@@ -36,6 +54,6 @@ export type Bot = {
   runtime: "browser" | "remote";
   /** Adjustable settings, shown as a form on the game page. */
   settings?: BotSetting[];
-  /** Returns the chosen move in UCI. */
-  chooseMove(input: BotInput, signal?: AbortSignal): Promise<string>;
+  /** Returns the chosen move in UCI, alone or with search statistics. */
+  chooseMove(input: BotInput, signal?: AbortSignal): Promise<string | BotResult>;
 };

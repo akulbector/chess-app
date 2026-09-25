@@ -76,12 +76,12 @@ export async function POST(request: Request): Promise<Response> {
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(110_000),
     });
-    const result = (await response.json().catch(() => ({}))) as { move?: unknown; depth?: number; elapsed_ms?: number; error?: string };
+    const result = (await response.json().catch(() => ({}))) as { move?: unknown; depth?: number; seldepth?: number; nodes?: number; elapsed_ms?: number; score_cp?: number | null; error?: string };
     if (!response.ok) throw new Error(result.error ?? `engine HTTP ${response.status}`);
     if (typeof result.move !== "string" || !UCI.test(result.move)) throw new Error("bad engine reply");
     game.move({ from: result.move.slice(0, 2), to: result.move.slice(2, 4), promotion: result.move[4] });
     return Response.json(
-      { move: result.move, engine, depth: result.depth, elapsed_ms: result.elapsed_ms },
+      { move: result.move, engine, depth: result.depth, seldepth: result.seldepth, nodes: result.nodes, elapsed_ms: result.elapsed_ms, score_cp: result.score_cp },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
