@@ -96,7 +96,7 @@ export const trappyStockfish = remoteBot({
   id: "trappy-stockfish",
   name: "Trappy Stockfish",
   description:
-    "Stockfish 19 that weighs your likely replies with the Quiet Knight student model before calculating the rest at full strength. Lower trust means it plays for the mistakes a player of the chosen rating tends to make.",
+    "Stockfish 19 that weighs your likely replies with the Quiet Knight student model before calculating the rest at full strength. Lower trust, or a higher temperature with the soft-min, means it plays for the mistakes a player of the chosen rating tends to make.",
   engine: "trappy",
   settings: [
     rating("rating", "Model rating", "How strong it assumes you are."),
@@ -113,6 +113,25 @@ export const trappyStockfish = remoteBot({
       ],
       default: 50,
       help: "Weight on your best reply against the reply the model expects from you.",
+    },
+    {
+      key: "backup",
+      label: "Combining replies",
+      type: "select",
+      options: [
+        { value: "linear", label: "Linear mix (uses trust)" },
+        { value: "softmin", label: "Soft-min (uses temperature)" },
+      ],
+      default: "linear",
+      help: "How it combines your best reply with the replies the model expects.",
+    },
+    {
+      key: "t",
+      label: "Temperature",
+      type: "select",
+      options: [25, 50, 100, 200, 400, 800].map((value) => ({ value, label: `${value} cp` })),
+      default: 100,
+      help: "Used only by the soft-min: low values assume your best reply, high values assume the reply the model expects.",
     },
     budget("budget_ms", [500, 1000, 2000, 3000, 5000, 10_000], 3000),
   ],

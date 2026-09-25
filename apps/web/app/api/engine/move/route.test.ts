@@ -36,6 +36,10 @@ test("fills Trappy defaults and replaces out-of-range settings", async () => {
   let sent: Record<string, unknown> = {};
   globalThis.fetch = (async (_url: unknown, init?: RequestInit) => { sent = JSON.parse(init!.body as string) as Record<string, unknown>; return Response.json({ move: "e2e4" }); }) as unknown as typeof fetch;
   const start = new Chess();
-  expect((await POST(request({ fen: start.fen(), moves: [], engine: "trappy", rating: 5000, p: 25, budget_ms: 400 }))).status).toBe(200);
-  expect(sent).toMatchObject({ engine: "trappy", rating: 1500, p: 25, budget_ms: 3000 });
+  expect((await POST(request({ fen: start.fen(), moves: [], engine: "trappy", rating: 5000, p: 25, backup: "other", t: 2001, budget_ms: 400 }))).status).toBe(200);
+  expect(sent).toMatchObject({ engine: "trappy", rating: 1500, p: 25, backup: "linear", t: 100, budget_ms: 3000 });
+  expect((await POST(request({ fen: start.fen(), moves: [], engine: "trappy", backup: "softmin", t: 400 }))).status).toBe(200);
+  expect(sent).toMatchObject({ engine: "trappy", rating: 1500, p: 50, backup: "softmin", t: 400, budget_ms: 3000 });
+  expect((await POST(request({ fen: start.fen(), moves: [], engine: "trappy", t: "400" }))).status).toBe(200);
+  expect(sent).toMatchObject({ backup: "linear", t: 100 });
 });

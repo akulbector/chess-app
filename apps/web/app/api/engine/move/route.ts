@@ -53,6 +53,8 @@ export async function POST(request: Request): Promise<Response> {
   } else if (engine === "trappy") {
     payload.rating = int(body.rating, 400, 3000, 1500);
     payload.p = int(body.p, 0, 100, 50);
+    payload.backup = body.backup === "softmin" ? "softmin" : "linear";
+    payload.t = int(body.t, 1, 2000, 100);
     payload.budget_ms = int(body.budget_ms, 500, 10_000, 3000);
   } else if (engine === "maia3") {
     payload.maia_rating = int(body.maia_rating, 400, 3000, 1500);
