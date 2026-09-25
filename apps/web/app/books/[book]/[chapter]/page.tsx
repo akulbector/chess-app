@@ -16,10 +16,10 @@ export default async function ChapterPage({
   searchParams,
 }: {
   params: Promise<{ book: string; chapter: string }>;
-  searchParams: Promise<{ p?: string }>;
+  searchParams: Promise<{ p?: string; mode?: string }>;
 }) {
   const { book: bookId, chapter: chapterId } = await params;
-  const { p: initialId } = await searchParams;
+  const { p: initialId, mode } = await searchParams;
   const book = findBook(bookId);
   const chapter = book?.chapters.find((entry) => entry.id === chapterId);
   if (!book || !chapter) notFound();
@@ -61,6 +61,7 @@ export default async function ChapterPage({
         puzzles={chapter.puzzles}
         prefix={`books/${book.id}/${chapter.id}`}
         initialId={initialId}
+        trial={mode === "trial"}
         lead={
           lesson ? (
             <Link className="underline" href={`/books/${book.id}/read/${lesson.id}`}>

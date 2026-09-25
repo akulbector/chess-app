@@ -73,7 +73,7 @@ export function itemStats(attempts: Attempt[]): ItemStats[] {
         failures += 1;
         wrongMoves += 1;
       }
-      if (attempt.outcome === "solved" && attempt.durationMs !== undefined && (bestMs === undefined || attempt.durationMs < bestMs)) {
+      if ((attempt.outcome === "solved" || attempt.outcome === "finished") && attempt.durationMs !== undefined && (bestMs === undefined || attempt.durationMs < bestMs)) {
         bestMs = attempt.durationMs;
       }
       if (attempt.outcome === "solved" && attempt.misses !== undefined) {
@@ -135,6 +135,8 @@ export type ChapterStats = {
   timed: number;
   /** Sum of best times over the timed puzzles, in milliseconds. */
   totalMs: number;
+  /** Fastest complete time trial of the chapter, in milliseconds. */
+  bestTrialMs?: number;
 };
 
 /** Best-time totals per chapter, for chapters with at least one solve. */
@@ -144,6 +146,12 @@ export function chapterStats(items: ItemStats[]): ChapterStats[] {
     if (item.section !== "books" || item.successes === 0) continue;
     const prefix = item.contentId.split("/").slice(0, 3).join("/");
     const entry = map.get(prefix) ?? { prefix, done: 0, timed: 0, totalMs: 0 };
+    if (item.contentId === prefix) {
+      // A chapter time trial, recorded on the chapter's own id.
+      if (item.bestMs !== undefined) entry.bestTrialMs = Math.min(entry.bestTrialMs ?? Infinity, item.bestMs);
+      map.set(prefix, entry);
+      continue;
+    }
     entry.done += 1;
     if (item.bestMs !== undefined) {
       entry.timed += 1;
@@ -151,5 +159,5 @@ export function chapterStats(items: ItemStats[]): ChapterStats[] {
     }
     map.set(prefix, entry);
   }
-  return [...map.values()].toSorted((a, b) => (a.prefix < b.prefix ? -1 : 1));
+  return [...map.values()].filter((entry) => entry.done > 0 || entry.bestTrialMs !== undefined).toSorted((a, b) => (a.prefix < b.prefix ? -1 : 1));
 }

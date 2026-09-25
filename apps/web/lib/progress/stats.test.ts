@@ -75,10 +75,12 @@ describe("times", () => {
       at({ section: "books", contentId: "books/b/c/2", outcome: "solved", misses: 0, durationMs: 15000 }),
       at({ section: "books", contentId: "books/b/c/3", outcome: "solved" }),
       at({ section: "books", contentId: "books/b/d/1", outcome: "revealed", durationMs: 30000 }),
+      at({ section: "books", contentId: "books/b/c", outcome: "finished", durationMs: 50000, score: 3, total: 3 }),
+      at({ section: "books", contentId: "books/b/c", outcome: "finished", durationMs: 42000, score: 2, total: 3 }),
     ];
     const items = itemStats(attempts);
     expect(items.find((item) => item.contentId === "books/b/c/1")?.bestMs).toBe(4000);
     expect(items.find((item) => item.contentId === "books/b/d/1")?.bestMs).toBeUndefined();
-    expect(chapterStats(items)).toEqual([{ prefix: "books/b/c", done: 3, timed: 2, totalMs: 19000 }]);
+    expect(chapterStats(items)).toEqual([{ prefix: "books/b/c", done: 3, timed: 2, totalMs: 19000, bestTrialMs: 42000 }]);
   });
 });

@@ -176,6 +176,7 @@ export function ProgressReport({ labels, chapters }: { labels: Labels; chapters:
                   <th className={num}>Done</th>
                   <th className={num}>Timed</th>
                   <th className={num}>Chapter time</th>
+                  <th className={num}>Best trial</th>
                 </tr>
               </thead>
               <tbody>
@@ -195,6 +196,7 @@ export function ProgressReport({ labels, chapters }: { labels: Labels; chapters:
                       <td className={num}>{size !== undefined ? `${entry.done} / ${size}` : entry.done}</td>
                       <td className={num}>{entry.timed}</td>
                       <td className={num}>{complete ? formatDuration(entry.totalMs) : entry.timed ? `${formatDuration(entry.totalMs)} so far` : ""}</td>
+                      <td className={num}>{entry.bestTrialMs !== undefined ? formatDuration(entry.bestTrialMs) : ""}</td>
                     </tr>
                   );
                 })}

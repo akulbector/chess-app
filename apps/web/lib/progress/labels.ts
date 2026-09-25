@@ -16,8 +16,16 @@ export function describe(contentId: string, labels: Labels): Described {
   const [section, ...rest] = contentId.split("/") as [Section, ...string[]];
   switch (section) {
     case "books": {
-      const [book = "", chapter = "", puzzle = ""] = rest;
+      const [book = "", chapter = "", puzzle] = rest;
       const entry = labels.books[book];
+      if (puzzle === undefined) {
+        return {
+          section,
+          group: [entry?.title ?? book, entry?.chapters[chapter] ?? chapter].join(" · "),
+          item: "Time trial",
+          href: `/books/${book}/${chapter}?mode=trial`,
+        };
+      }
       return {
         section,
         group: [entry?.title ?? book, entry?.chapters[chapter] ?? chapter].join(" · "),

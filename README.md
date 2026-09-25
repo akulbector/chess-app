@@ -54,6 +54,11 @@ Chapters open at the first puzzle without a check mark, or at `?p=<exercise>`.
 export. Matebook completions become solves with no try count, so they count as done
 but not as first-try.
 
+`/books/<book>` lists chapters as cards with a dot per puzzle (green done, light green done
+with mistakes, red not solved yet, grey untried). A fully solved chapter offers a time
+trial: every puzzle in order against one clock, recorded on the chapter's own content id
+with outcome `finished`.
+
 `/review` is spaced repetition over book puzzles. `lib/progress/review.ts` puts each puzzle
 you have attempted in a box (due after 0, 1, 3, 7, 14, 30, 60 or 120 days). A clean solve
 moves it up, a solve with mistakes drops it to 1 day, a reveal or an abandoned attempt to

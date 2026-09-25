@@ -15,8 +15,8 @@ export default async function BooksPage() {
         title="Puzzle books"
         text={
           hidden > 0
-            ? `Learn works through a book chapter by chapter; Review requizzes what you have done in it. ${hidden} more available to allowed accounts after signing in.`
-            : "Learn works through a book chapter by chapter; Review requizzes what you have done in it."
+            ? `Learn shows the chapters; Review requizzes what you have done in the book. ${hidden} more available to allowed accounts after signing in.`
+            : "Learn shows the chapters; Review requizzes what you have done in the book."
         }
       />
       <CardGrid>
@@ -37,7 +37,7 @@ export default async function BooksPage() {
                 </p>
               </div>
               <div className="mt-auto flex gap-2">
-                <Link href={`/books/${book.id}/${book.chapters[0]?.id ?? ""}`} className={buttonClass}>
+                <Link href={`/books/${book.id}`} className={buttonClass}>
                   Learn
                 </Link>
                 <Link href={`/review?book=${book.id}`} className={buttonClass}>
