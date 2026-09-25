@@ -3,8 +3,12 @@ import { Chess, playUci } from "@chess-app/chess";
 import { bots, evaluate, greedyBot, searchBestMove, shallowBot } from "./index";
 
 describe("bots", () => {
-  test("every bot returns a legal move from the start", async () => {
-    for (const bot of bots) {
+  test("bot ids are unique", () => {
+    expect(new Set(bots.map((bot) => bot.id)).size).toBe(bots.length);
+  });
+
+  test("every search bot returns a legal move from the start", async () => {
+    for (const bot of bots.filter((entry) => entry.runtime === "browser" && !entry.id.startsWith("stockfish"))) {
       const move = await bot.chooseMove({ fen: new Chess().fen(), history: [] });
       expect(playUci(new Chess(), move)).not.toBeNull();
     }

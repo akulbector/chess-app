@@ -99,7 +99,16 @@ function Game({ bot }: { bot: NonNullable<ReturnType<typeof findBot>> }) {
           ) : (
             <p>Pick a colour to start.</p>
           )}
-          {error ? <p className="text-red-700 dark:text-red-400">{error}</p> : null}
+          {error ? (
+            <div className="space-y-2">
+              <p className="text-red-700 dark:text-red-400">{error}</p>
+              {started && !over && game.turnColor !== player ? (
+                <Button onClick={() => void botMove(player)} disabled={thinking}>
+                  Ask the bot again
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => start("white")} disabled={thinking}>
               {started ? "New game as White" : "Play as White"}

@@ -1,0 +1,4 @@
+Stockfish.js 19, lite single-threaded WASM build, from
+https://github.com/nmrugg/stockfish.js (release v19.0.0).
+Stockfish is licensed under the GNU General Public License v3:
+https://github.com/official-stockfish/Stockfish/blob/master/Copying.txt
