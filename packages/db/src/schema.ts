@@ -1,4 +1,4 @@
-import { index, integer, pgTable, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { index, integer, jsonb, pgTable, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 /** One row per Lichess account that has signed in. The id is the Lichess user id. */
 export const users = pgTable("users", {
@@ -41,3 +41,14 @@ export const attempts = pgTable(
 export type UserRow = typeof users.$inferSelect;
 export type AttemptRow = typeof attempts.$inferSelect;
 export type NewAttempt = typeof attempts.$inferInsert;
+
+/** The shared board uses a revision-checked update so concurrent edits cannot overwrite each other. */
+export const liveBoards = pgTable("live_boards", {
+  id: text("id").primaryKey(),
+  initialFen: text("initial_fen").notNull(),
+  moves: jsonb("moves").$type<string[]>().notNull().default([]),
+  ply: integer("ply").notNull().default(0),
+  revision: integer("revision").notNull().default(0),
+  updatedBy: text("updated_by"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

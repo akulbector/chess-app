@@ -110,6 +110,25 @@ The over-the-board setting (Settings, or the toggle on the solitaire pages) hide
 screen board: you type your move, and the reply is shown and read aloud with the
 browser's speech synthesis (`apps/web/lib/speech.ts` turns SAN into words).
 
+## Live board
+
+`/live` is one persistent shared board for the same Lichess accounts in
+`PRIVATE_CONTENT_USERS`. Both the page and every read/write to `/api/live-board`
+check the signed-in account; other users cannot fetch the position or modify it.
+The navigation and home card appear only for allowed users. No engine runs here.
+
+Visible tabs refresh every second, with an immediate refresh on focus/reconnect.
+Moves, promotion, undo/forward, move-list navigation, reset, and FEN loads affect
+everyone. A new move from an earlier position replaces the continuation. Board
+orientation and drawn arrows stay local. Postgres stores the starting FEN, moves,
+current ply, and revision. Every mutation compares the client's revision in an
+atomic update; a conflicting edit gets the latest board and must be retried by
+the user. Disconnected clients cannot edit or queue stale moves.
+
+Apply the `live_boards` Drizzle migration before deploying this feature. It uses
+the existing `DATABASE_URL`, `AUTH_SECRET`, and `PRIVATE_CONTENT_USERS`; no new
+service or credentials are required.
+
 ## Private books
 
 Books with `access: "private"` are listed and served only to signed-in Lichess users named

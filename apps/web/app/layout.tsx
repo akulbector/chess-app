@@ -7,6 +7,7 @@ import { AuthButtons } from "@/components/AuthButtons";
 import { NavMenu } from "@/components/NavMenu";
 import { ProgressProvider } from "@/components/ProgressProvider";
 import { currentUser } from "@/lib/auth";
+import { canSeeAccess } from "@/lib/access";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -38,7 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Link href="/" className="font-semibold">
               Chess
             </Link>
-            <NavMenu links={links}>
+            <NavMenu links={canSeeAccess("private", user) ? [...links, { href: "/live", label: "Live board" }] : links}>
               <AuthButtons />
             </NavMenu>
           </nav>

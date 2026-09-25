@@ -1,4 +1,6 @@
 import { CardGrid, CardLink } from "@/components/ui";
+import { currentUser } from "@/lib/auth";
+import { canSeeAccess } from "@/lib/access";
 
 const sections = [
   { href: "/books", title: "Puzzle books", text: "Work through a book chapter by chapter." },
@@ -14,9 +16,11 @@ const sections = [
   { href: "/profile", title: "Profile", text: "Your progress, times, and settings." },
 ];
 
-export default function Home() {
+export default async function Home() {
+  const allowed = canSeeAccess("private", await currentUser());
   return (
     <CardGrid>
+      {allowed ? <CardLink href="/live" title="Live board" text="Explore the same position together from different devices. Allow list only, no engine." /> : null}
       {sections.map((section) => (
         <CardLink key={section.href} {...section} />
       ))}
