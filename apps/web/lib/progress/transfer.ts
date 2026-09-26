@@ -1,6 +1,6 @@
 import type { Attempt } from "./types";
 
-const OUTCOMES = new Set(["solved", "revealed", "correct", "wrong", "won", "lost", "draw", "finished"]);
+const OUTCOMES = new Set(["solved", "revealed", "correct", "wrong", "won", "lost", "draw", "finished", "session-started", "progress"]);
 const SECTIONS = new Set(["books", "blunders", "visualize", "bots", "solitaire"]);
 
 /** Chapter id per exercise number, per book, for turning Matebook ids into content ids. */

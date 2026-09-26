@@ -29,6 +29,13 @@
       "when": 1790372710731,
       "tag": "0003_happy_rattler",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1790445161282,
+      "tag": "0004_tricky_skin",
+      "breakpoints": true
     }
   ]
 }

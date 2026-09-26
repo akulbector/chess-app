@@ -13,6 +13,7 @@ export default function ProgressPage() {
         {
           title: book.shortTitle ?? book.title,
           chapters: Object.fromEntries(book.chapters.map((c) => [c.id, c.title])),
+          chapterPuzzleIds: Object.fromEntries(book.chapters.map((c) => [c.id, c.puzzles.map(p => `books/${book.id}/${c.id}/${p.id}`)])),
           sizes: Object.fromEntries(book.chapters.map((c) => [c.id, c.puzzles.length])),
           // Only titles that say more than the exercise number, to keep this small.
           puzzles: Object.fromEntries(

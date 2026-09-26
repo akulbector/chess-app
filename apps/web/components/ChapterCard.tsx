@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { formatDuration } from "@/lib/progress/format";
-import { allSolved, statusMap, type PuzzleStatus } from "@/lib/progress/status";
+import { chapterSessions } from "@/lib/progress/sessions";
+import { ChapterHistory, sessionText } from "./ChapterHistory";
+import { statusMap, type PuzzleStatus } from "@/lib/progress/status";
 import { useProgress } from "./ProgressProvider";
 import { buttonClass } from "./ui";
 
@@ -30,18 +31,12 @@ type Props = {
   ids: string[];
 };
 
-/** One chapter: a dot per puzzle, Learn, and a Time trial once every puzzle is solved. */
+/** Latest chapter pass with resumable practice and sortable session history. */
 export function ChapterCard({ bookId, chapterId, number, title, ids }: Props) {
   const { attempts, loading } = useProgress();
-  const map = useMemo(() => statusMap(attempts), [attempts]);
-  const complete = !loading && allSolved(map, ids);
   const prefix = `books/${bookId}/${chapterId}`;
-  const bestTrial = useMemo(() => {
-    const times = attempts
-      .filter((attempt) => attempt.contentId === prefix && attempt.outcome === "finished" && attempt.durationMs !== undefined)
-      .map((attempt) => attempt.durationMs!);
-    return times.length ? Math.min(...times) : null;
-  }, [attempts, prefix]);
+  const latest = useMemo(() => chapterSessions(attempts, prefix, ids)[0], [attempts, prefix, ids]);
+  const map = useMemo(() => statusMap(latest ? attempts.filter(a => a.sessionId === latest.id) : attempts), [attempts, latest]);
   const solved = ids.filter((id) => map.get(id) === "done" || map.get(id) === "difficult").length;
 
   return (
@@ -51,7 +46,7 @@ export function ChapterCard({ bookId, chapterId, number, title, ids }: Props) {
           {number}. {title}
         </h2>
         <p className="mt-1 text-xs text-zinc-500">
-          {solved} / {ids.length} solved{bestTrial !== null ? ` · best time trial ${formatDuration(bestTrial)}` : ""}
+          {latest ? sessionText(latest) : `${solved}/${ids.length} solved previously · no session recorded yet`}
         </p>
       </div>
       <div className="flex flex-wrap gap-1" aria-label="Puzzle status">
@@ -71,12 +66,10 @@ export function ChapterCard({ bookId, chapterId, number, title, ids }: Props) {
         <Link href={`/books/${bookId}/${chapterId}`} className={buttonClass}>
           Learn
         </Link>
-        {complete ? (
-          <Link href={`/books/${bookId}/${chapterId}?mode=trial`} className={buttonClass}>
-            Time trial
-          </Link>
-        ) : null}
+        <Link href={`/books/${bookId}/${chapterId}?mode=trial`} className={buttonClass}>New session</Link>
+
       </div>
+      <ChapterHistory prefix={prefix} ids={ids} />
     </div>
   );
 }

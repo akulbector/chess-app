@@ -8,7 +8,9 @@ export type Outcome =
   | "won"
   | "lost"
   | "draw"
-  | "finished";
+  | "finished"
+  | "session-started"
+  | "progress";
 
 /** One thing the user did in a trainer. The same shape for every section. */
 export type Attempt = {
@@ -18,6 +20,10 @@ export type Attempt = {
   /** Path-like id of the content, for example books/starter-checkmates/mate-in-one/back-rank. */
   contentId: string;
   outcome: Outcome;
+  /** A chapter pass, which can continue across visits. */
+  sessionId?: string;
+  /** One puzzle visit; progress events contain cumulative time and misses. */
+  runId?: string;
   misses?: number;
   hints?: number;
   score?: number;

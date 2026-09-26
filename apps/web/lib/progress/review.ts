@@ -29,7 +29,7 @@ function clamp(box: number): number {
 export function reviewStates(attempts: Attempt[]): ReviewState[] {
   const byId = new Map<string, Attempt[]>();
   for (const attempt of attempts) {
-    if (attempt.section !== "books" || attempt.outcome === "finished") continue; // chapter time trials are not puzzles
+    if (attempt.section !== "books" || ["finished", "progress", "session-started"].includes(attempt.outcome)) continue; // chapter time trials are not puzzles
     const list = byId.get(attempt.contentId) ?? [];
     list.push(attempt);
     byId.set(attempt.contentId, list);

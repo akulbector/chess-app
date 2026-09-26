@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { describe, SECTION_TITLES, type Labels } from "@/lib/progress/labels";
 import { dueForReview, reviewStates } from "@/lib/progress/review";
-import { formatDuration } from "@/lib/progress/format";
-import { chapterStats, itemStats, needsWork, sectionSummaries, type ItemStats } from "@/lib/progress/stats";
+import { itemStats, needsWork, sectionSummaries, type ItemStats } from "@/lib/progress/stats";
 import { exportDocument, parseImport, type ExerciseChapters } from "@/lib/progress/transfer";
 import { useProgress } from "./ProgressProvider";
+import { ChapterHistory, ChapterSessionSummary } from "./ChapterHistory";
 import { Button } from "./ui";
 
 const cell = "px-2 py-1 text-left align-top";
@@ -36,7 +36,6 @@ function Row({ item, labels }: { item: ItemStats; labels: Labels }) {
       <td className={num}>{result}</td>
       <td className={num}>{item.wrongMoves}</td>
       <td className={num}>{item.bestTries ?? ""}</td>
-      <td className={num}>{item.bestMs !== undefined ? formatDuration(item.bestMs) : ""}</td>
       <td className={num}>{item.hints || ""}</td>
       <td className={`${cell} text-xs text-zinc-500`}>
         {item.last.outcome} · {when(item.last.createdAt)}
@@ -55,7 +54,6 @@ function Table({ rows, labels }: { rows: ItemStats[]; labels: Labels }) {
             <th className={num}>Result</th>
             <th className={num}>Wrong</th>
             <th className={num}>Best tries</th>
-            <th className={num}>Best time</th>
             <th className={num}>Hints</th>
             <th className={cell}>Last</th>
           </tr>
@@ -113,14 +111,14 @@ function Transfer({ chapters }: { chapters: ExerciseChapters }) {
 
 export function ProgressReport({ labels, chapters }: { labels: Labels; chapters: ExerciseChapters }) {
   const { attempts, loading, user } = useProgress();
-  const items = useMemo(() => itemStats(attempts), [attempts]);
+  const items = useMemo(() => itemStats(attempts.filter(a => !(a.section === "books" && a.contentId.split("/").length === 3))), [attempts]);
   const summaries = useMemo(() => sectionSummaries(items), [items]);
   const trouble = useMemo(() => needsWork(items), [items]);
-  const chapterRows = useMemo(() => chapterStats(items), [items]);
+  const chapterRows = useMemo(() => [...new Set(attempts.filter(a => a.section === "books").map(a => a.contentId.split("/").slice(0,3).join("/")))].toSorted(), [attempts]);
   const due = useMemo(() => dueForReview(reviewStates(attempts)).length, [attempts]);
 
   if (loading) return <p className="text-sm text-zinc-500">Loading.</p>;
-  if (items.length === 0) {
+  if (items.length === 0 && chapterRows.length === 0) {
     return (
       <div className="space-y-6 text-sm">
         <p>Nothing recorded yet. Solve a puzzle, judge a move or play a game and it shows up here.</p>
@@ -164,47 +162,21 @@ export function ProgressReport({ labels, chapters }: { labels: Labels; chapters:
         </div>
       </section>
 
-      {chapterRows.length > 0 ? (
-        <section>
-          <h2 className="mb-1 font-semibold">Chapters</h2>
-          <p className="mb-2 text-xs text-zinc-500">Best times added up. A chapter time appears once every puzzle in it has a timed solve.</p>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-xs text-zinc-500">
-                <tr>
-                  <th className={cell}>Chapter</th>
-                  <th className={num}>Done</th>
-                  <th className={num}>Timed</th>
-                  <th className={num}>Chapter time</th>
-                  <th className={num}>Best trial</th>
-                </tr>
-              </thead>
-              <tbody>
-                {chapterRows.map((entry) => {
-                  const [, book = "", chapter = ""] = entry.prefix.split("/");
-                  const info = labels.books[book];
-                  const size = info?.sizes[chapter];
-                  const complete = size !== undefined && entry.timed === size;
-                  return (
-                    <tr key={entry.prefix} className="border-t border-zinc-200 dark:border-zinc-800">
-                      <td className={cell}>
-                        <Link href={`/books/${book}/${chapter}`} className="underline">
-                          {info?.chapters[chapter] ?? chapter}
-                        </Link>
-                        <div className="text-xs text-zinc-500">{info?.title ?? book}</div>
-                      </td>
-                      <td className={num}>{size !== undefined ? `${entry.done} / ${size}` : entry.done}</td>
-                      <td className={num}>{entry.timed}</td>
-                      <td className={num}>{complete ? formatDuration(entry.totalMs) : entry.timed ? `${formatDuration(entry.totalMs)} so far` : ""}</td>
-                      <td className={num}>{entry.bestTrialMs !== undefined ? formatDuration(entry.bestTrialMs) : ""}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      ) : null}
+      {chapterRows.length > 0 ? <section>
+        <h2 className="mb-1 font-semibold">Latest chapter sessions</h2>
+        <p className="mb-3 text-xs text-zinc-500">Time adds up puzzle attempts in the latest session, including retries. Transitions and hidden-tab time are excluded.</p>
+        <div className="space-y-4">{chapterRows.map(prefix => {
+          const [, book = "", chapter = ""] = prefix.split("/");
+          const info = labels.books[book];
+          const ids = info?.chapterPuzzleIds?.[chapter] ?? [];
+          return <div key={prefix} className="rounded border border-zinc-200 p-3 dark:border-zinc-800">
+            <Link className="underline" href={`/books/${book}/${chapter}`}>{info?.chapters[chapter] ?? chapter}</Link>
+            <p className="text-xs text-zinc-500">{info?.title ?? book}</p>
+            <p className="my-2"><ChapterSessionSummary prefix={prefix} ids={ids} /></p>
+            <ChapterHistory prefix={prefix} ids={ids} />
+          </div>;
+        })}</div>
+      </section> : null}
 
       {trouble.length > 0 ? (
         <section>

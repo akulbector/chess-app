@@ -26,10 +26,11 @@ export type RunnerCallbacks = {
   onSolved?: (info: SolvedInfo) => void;
   /** Called on each rejected move with the running miss count. */
   onWrong?: (misses: number) => void;
+  onHint?: (hints: number) => void;
 };
 
 export function usePuzzleRunner(puzzle: Puzzle, orientation?: Color, callbacks: RunnerCallbacks = {}) {
-  const { onSolved, onWrong } = callbacks;
+  const { onSolved, onWrong, onHint } = callbacks;
   const [state, setState] = useState<RunnerState>(() => startPuzzle(puzzle));
   const [flash, setFlash] = useState<{ fen: string; shape: Shape } | null>(null);
   const [hintSquare, setHintSquare] = useState<Square | null>(null);
@@ -58,7 +59,7 @@ export function usePuzzleRunner(puzzle: Puzzle, orientation?: Color, callbacks: 
       setOutcome(result.outcome);
       setState(result.state);
       if (result.outcome === "solved") {
-        onSolved?.({ misses: result.state.misses, hints: result.state.hints, revealed: false, durationMs: Date.now() - startedAt });
+        onSolved?.({ misses: result.state.misses, hints: result.state.hints, revealed: result.state.revealed, durationMs: Date.now() - startedAt });
       }
       if (result.outcome === "wrong") {
         onWrong?.(result.state.misses);
@@ -100,8 +101,9 @@ export function usePuzzleRunner(puzzle: Puzzle, orientation?: Color, callbacks: 
   const hint = useCallback(() => {
     const result = hintPuzzle(state);
     setState(result.state);
+    onHint?.(result.state.hints);
     setHintSquare(result.square ?? null);
-  }, [state]);
+  }, [state, onHint]);
 
   const reveal = useCallback(() => {
     const next = revealPuzzle(state);

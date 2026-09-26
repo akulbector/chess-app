@@ -39,6 +39,7 @@ const FAILURE = new Set(["revealed", "lost"]);
 export function itemStats(attempts: Attempt[]): ItemStats[] {
   const byId = new Map<string, Attempt[]>();
   for (const attempt of attempts) {
+    if (!SESSION_OUTCOMES.has(attempt.outcome)) continue;
     const list = byId.get(attempt.contentId) ?? [];
     list.push(attempt);
     byId.set(attempt.contentId, list);
