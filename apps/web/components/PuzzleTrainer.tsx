@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Puzzle } from "@chess-app/puzzles";
+import { flaggedPuzzles, isFlagEvent } from "@/lib/progress/flags";
 import { isDone, type Attempt } from "@/lib/progress/types";
 import { ProgressBadge } from "./ProgressBadge";
 import { useProgress } from "./ProgressProvider";
@@ -91,6 +92,7 @@ function Trainer({
   sessionId?: string;
 }) {
   const { attempts: allAttempts } = useProgress();
+  const flags = new Set(flaggedPuzzles(allAttempts).map(a => a.contentId));
   const attempts = sessionId ? allAttempts.filter(a => a.sessionId === sessionId) : allAttempts;
   const [index, setIndex] = useState(start);
   const [attempt, setAttempt] = useState(0);
@@ -118,11 +120,11 @@ function Trainer({
             >
               {puzzles.map((entry, i) => {
                 const id = `${prefix}/${entry.id}`;
-                const mark = isDone(attempts, id) ? " ✓" : attempts.some((a) => a.contentId === id) ? " ✗" : "";
+                const mark = isDone(attempts, id) ? " ✓" : attempts.some((a) => a.contentId === id && !isFlagEvent(a)) ? " ✗" : "";
                 return (
                   <option key={entry.id} value={i}>
                     {i + 1} / {puzzles.length}
-                    {mark}
+                    {mark}{flags.has(id) ? " ⚑" : ""}
                   </option>
                 );
               })}

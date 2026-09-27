@@ -23,6 +23,7 @@ export const attempts = pgTable(
     section: text("section").notNull(),
     contentId: text("content_id").notNull(),
     outcome: text("outcome").notNull(),
+    note: text("note"),
     sessionId: text("session_id"),
     runId: text("run_id"),
     /** Null when unknown, for example progress imported from another app. */

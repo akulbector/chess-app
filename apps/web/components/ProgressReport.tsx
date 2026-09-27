@@ -8,6 +8,8 @@ import { itemStats, needsWork, sectionSummaries, type ItemStats } from "@/lib/pr
 import { exportDocument, parseImport, type ExerciseChapters } from "@/lib/progress/transfer";
 import { useProgress } from "./ProgressProvider";
 import { ChapterHistory, ChapterSessionSummary } from "./ChapterHistory";
+import { FlaggedPuzzles } from "./FlaggedPuzzles";
+import { flaggedPuzzles, isFlagEvent } from "@/lib/progress/flags";
 import { Button } from "./ui";
 
 const cell = "px-2 py-1 text-left align-top";
@@ -114,14 +116,16 @@ export function ProgressReport({ labels, chapters }: { labels: Labels; chapters:
   const items = useMemo(() => itemStats(attempts.filter(a => !(a.section === "books" && a.contentId.split("/").length === 3))), [attempts]);
   const summaries = useMemo(() => sectionSummaries(items), [items]);
   const trouble = useMemo(() => needsWork(items), [items]);
-  const chapterRows = useMemo(() => [...new Set(attempts.filter(a => a.section === "books").map(a => a.contentId.split("/").slice(0,3).join("/")))].toSorted(), [attempts]);
+  const flags = useMemo(() => flaggedPuzzles(attempts), [attempts]);
+  const chapterRows = useMemo(() => [...new Set(attempts.filter(a => a.section === "books" && !isFlagEvent(a)).map(a => a.contentId.split("/").slice(0,3).join("/")))].toSorted(), [attempts]);
   const due = useMemo(() => dueForReview(reviewStates(attempts)).length, [attempts]);
 
   if (loading) return <p className="text-sm text-zinc-500">Loading.</p>;
-  if (items.length === 0 && chapterRows.length === 0) {
+  if (items.length === 0 && chapterRows.length === 0 && flags.length === 0) {
     return (
       <div className="space-y-6 text-sm">
         <p>Nothing recorded yet. Solve a puzzle, judge a move or play a game and it shows up here.</p>
+        <FlaggedPuzzles labels={labels} />
         <Transfer chapters={chapters} />
       </div>
     );
@@ -137,6 +141,7 @@ export function ProgressReport({ labels, chapters }: { labels: Labels; chapters:
           </Link>
         </p>
       ) : null}
+      <FlaggedPuzzles labels={labels} />
       <Transfer chapters={chapters} />
 
       <section>

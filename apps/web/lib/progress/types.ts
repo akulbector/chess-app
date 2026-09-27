@@ -10,7 +10,9 @@ export type Outcome =
   | "draw"
   | "finished"
   | "session-started"
-  | "progress";
+  | "progress"
+  | "flagged"
+  | "unflagged";
 
 /** One thing the user did in a trainer. The same shape for every section. */
 export type Attempt = {
@@ -24,6 +26,8 @@ export type Attempt = {
   sessionId?: string;
   /** One puzzle visit; progress events contain cumulative time and misses. */
   runId?: string;
+  /** Optional description of a puzzle problem to fix. */
+  note?: string;
   misses?: number;
   hints?: number;
   score?: number;

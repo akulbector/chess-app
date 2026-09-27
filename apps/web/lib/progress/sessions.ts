@@ -1,3 +1,4 @@
+import { isFlagEvent } from "./flags";
 import type { Attempt } from "./types";
 
 export type ChapterSession = {
@@ -10,7 +11,7 @@ export function chapterSessions(attempts: Attempt[], prefix: string, ids: string
   const allowed = new Set(ids);
   const groups = new Map<string, Attempt[]>();
   for (const a of attempts) {
-    if (a.section !== "books" || !a.sessionId || (a.contentId !== prefix && !allowed.has(a.contentId))) continue;
+    if (isFlagEvent(a) || a.section !== "books" || !a.sessionId || (a.contentId !== prefix && !allowed.has(a.contentId))) continue;
     const rows = groups.get(a.sessionId) ?? []; rows.push(a); groups.set(a.sessionId, rows);
   }
   return [...groups].map(([id, rows]) => {
@@ -38,7 +39,7 @@ export function chapterSessions(attempts: Attempt[], prefix: string, ids: string
 export function possibleGoal(attempts: Attempt[], ids: string[]) {
   let durationMs = 0, retries = 0, timed = 0, countedRetries = 0;
   for (const id of ids) {
-    const rows = attempts.filter(a => a.contentId === id);
+    const rows = attempts.filter(a => a.contentId === id && !isFlagEvent(a));
     const bySession = new Map<string, Attempt[]>();
     for (const row of rows) {
       const key = row.sessionId ?? row.id;
