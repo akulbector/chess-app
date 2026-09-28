@@ -41,7 +41,7 @@ describe("settings", () => {
   test("defaults fill in missing keys and given values win", () => {
     expect(withDefaults(trickster)).toMatchObject({ search_variant: "model_first", student_rating: 1500, depth: 4, budget_ms: 1500 });
     expect(withDefaults(trickster, { depth: 2 })).toMatchObject({ depth: 2, student_rating: 1500 });
-    expect(withDefaults(trappyStockfish)).toEqual({ rating: 1500, policy: "student", p: 50, formula: "linear", t: 100, lambda: 50, eval: "nnue", self_rating: 2500, eval_mix: 100, budget_ms: 3000 });
+    expect(withDefaults(trappyStockfish)).toEqual({ rating: 1500, policy: "student", horizon: 1, p: 50, formula: "linear", t: 100, lambda: 50, eval: "nnue", self_rating: 2500, eval_mix: 100, budget_ms: 3000 });
   });
 });
 
@@ -51,14 +51,14 @@ const visibleTrappySettings = (formula: string) =>
 describe("conditional settings", () => {
   test("Trappy Stockfish shows only the parameter its formula uses", () => {
     const visible = visibleTrappySettings;
-    expect(visible("linear")).toEqual(["rating", "policy", "formula", "p", "eval", "budget_ms"]);
-    expect(visible("softmin")).toEqual(["rating", "policy", "formula", "t", "eval", "budget_ms"]);
-    expect(visible("penalized")).toEqual(["rating", "policy", "formula", "lambda", "eval", "budget_ms"]);
+    expect(visible("linear")).toEqual(["rating", "policy", "formula", "horizon", "p", "eval", "budget_ms"]);
+    expect(visible("softmin")).toEqual(["rating", "policy", "formula", "horizon", "t", "eval", "budget_ms"]);
+    expect(visible("penalized")).toEqual(["rating", "policy", "formula", "horizon", "lambda", "eval", "budget_ms"]);
     expect(visible("off")).toEqual(["rating", "formula", "eval", "budget_ms"]);
   });
   test("Trappy Stockfish shows the engine rating and mix only with the human eval", () => {
     const keys = (values: Record<string, string | number>) =>
       trappyStockfish.settings!.filter((setting) => settingVisible(setting, withDefaults(trappyStockfish, values))).map((setting) => setting.key);
-    expect(keys({ formula: "linear", eval: "human" })).toEqual(["rating", "policy", "formula", "p", "eval", "self_rating", "eval_mix", "budget_ms"]);
+    expect(keys({ formula: "linear", eval: "human" })).toEqual(["rating", "policy", "formula", "horizon", "p", "eval", "self_rating", "eval_mix", "budget_ms"]);
   });
 });

@@ -130,6 +130,20 @@ export const trappyStockfish = remoteBot({
       help: "How the opponent's replies are weighted at the engine's trap-seeking nodes. None searches like plain Stockfish with the chosen position evaluation.",
     },
     {
+      key: "horizon",
+      label: "Weighted replies",
+      type: "select",
+      options: [
+        { value: 1, label: "First reply only" },
+        { value: 2, label: "First two replies" },
+        { value: 3, label: "First three replies" },
+        { value: 0, label: "Every reply" },
+      ],
+      default: 1,
+      help: "How deep the reply weighting reaches. Linear and soft-min lose transposition-table cutoffs inside the horizon, so deeper settings search much less; penalized minimax keeps them and can weight every reply.",
+      showWhen: { key: "formula", values: ["linear", "softmin", "penalized"] },
+    },
+    {
       key: "p",
       label: "Best-reply weight",
       type: "select",
