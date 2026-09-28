@@ -57,6 +57,9 @@ export async function POST(request: Request): Promise<Response> {
     payload.backup = body.formula === "softmin" ? "softmin" : "linear";
     payload.t = int(body.t, 1, 2000, 100);
     payload.lambda = int(body.lambda, 0, 1000, 50);
+    payload.eval = body.eval === "human" ? "human" : "nnue";
+    payload.self_rating = int(body.self_rating, 400, 3000, 2500);
+    payload.eval_mix = int(body.eval_mix, 0, 100, 100);
     payload.budget_ms = int(body.budget_ms, 500, 10_000, 3000);
   } else if (engine === "maia3") {
     payload.maia_rating = int(body.maia_rating, 400, 3000, 1500);

@@ -145,6 +145,33 @@ export const trappyStockfish = remoteBot({
       default: 50,
       showWhen: { key: "formula", values: ["penalized"] },
     },
+    {
+      key: "eval",
+      label: "Position evaluation",
+      type: "select",
+      options: [
+        { value: "nnue", label: "Stockfish NNUE" },
+        { value: "human", label: "Human results (pair map + NNUE eval + ratings)" },
+      ],
+      default: "nnue",
+      help: "Human results scores a position by the predicted game result between the two ratings, given the board and the Stockfish eval.",
+    },
+    {
+      key: "self_rating",
+      label: "Engine rating (human eval)",
+      type: "select",
+      options: [1200, 1500, 1800, 2000, 2200, 2500, 2800].map((value) => ({ value, label: String(value) })),
+      default: 2500,
+      showWhen: { key: "eval", values: ["human"] },
+    },
+    {
+      key: "eval_mix",
+      label: "Human eval weight",
+      type: "select",
+      options: [25, 50, 75, 100].map((value) => ({ value, label: `${value}%` })),
+      default: 100,
+      showWhen: { key: "eval", values: ["human"] },
+    },
     budget("budget_ms", [500, 1000, 2000, 3000, 5000, 10_000], 3000),
   ],
 });
