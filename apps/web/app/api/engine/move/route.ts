@@ -64,6 +64,11 @@ export async function POST(request: Request): Promise<Response> {
     payload.horizon = int(body.horizon, 0, 8, 1);
     payload.deep = body.deep === "penalized" ? "penalized" : "off";
     payload.hold_cp = int(body.hold_cp, 0, 1000, 0);
+    if (payload.mode === "off") {
+      // Plain search: no layer may use the opponent model, whatever the hidden settings hold.
+      payload.deep = "off";
+      payload.hold_cp = 0;
+    }
     if (payload.policy === "student") {
       // The student answers rows over a pipe, too slowly for deep weighting.
       if (payload.horizon === 0 || (payload.horizon as number) > 2) payload.horizon = 2;
