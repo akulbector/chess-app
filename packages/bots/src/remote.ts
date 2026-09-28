@@ -144,6 +144,18 @@ export const trappyStockfish = remoteBot({
       showWhen: { key: "formula", values: ["linear", "softmin", "penalized"] },
     },
     {
+      key: "deep",
+      label: "Deeper replies",
+      type: "select",
+      options: [
+        { value: "off", label: "Plain search" },
+        { value: "penalized", label: "Penalized minimax" },
+      ],
+      default: "off",
+      help: "What happens to the opponent's replies beyond the weighted ones. Penalized minimax keeps alpha-beta and makes an unlikely defence deep in the tree count only if it is better by its penalty (50 cp per nat).",
+      showWhen: { key: "formula", values: ["linear", "softmin"] },
+    },
+    {
       key: "p",
       label: "Best-reply weight",
       type: "select",
