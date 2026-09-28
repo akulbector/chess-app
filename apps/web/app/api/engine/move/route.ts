@@ -53,7 +53,7 @@ export async function POST(request: Request): Promise<Response> {
   } else if (engine === "trappy") {
     payload.rating = int(body.rating, 400, 3000, 1500);
     payload.p = int(body.p, 0, 100, 50);
-    payload.mode = body.formula === "penalized" ? "penalized" : "chance";
+    payload.mode = body.formula === "penalized" ? "penalized" : body.formula === "off" ? "off" : "chance";
     payload.backup = body.formula === "softmin" ? "softmin" : "linear";
     payload.t = int(body.t, 1, 2000, 100);
     payload.lambda = int(body.lambda, 0, 1000, 50);

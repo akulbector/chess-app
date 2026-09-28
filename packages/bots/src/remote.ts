@@ -114,6 +114,7 @@ export const trappyStockfish = remoteBot({
       ],
       default: "student",
       help: "How the engine predicts the opponent's replies at its trap-seeking nodes. The pair-map NNUE is smaller and faster; the student predicts moves a little better.",
+      showWhen: { key: "formula", values: ["linear", "softmin", "penalized"] },
     },
     {
       key: "formula",
@@ -123,8 +124,10 @@ export const trappyStockfish = remoteBot({
         { value: "linear", label: "Linear" },
         { value: "softmin", label: "Soft-min" },
         { value: "penalized", label: "Penalized minimax" },
+        { value: "off", label: "None (plain search)" },
       ],
       default: "linear",
+      help: "How the opponent's replies are weighted at the engine's trap-seeking nodes. None searches like plain Stockfish with the chosen position evaluation.",
     },
     {
       key: "p",

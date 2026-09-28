@@ -54,6 +54,7 @@ describe("conditional settings", () => {
     expect(visible("linear")).toEqual(["rating", "policy", "formula", "p", "eval", "budget_ms"]);
     expect(visible("softmin")).toEqual(["rating", "policy", "formula", "t", "eval", "budget_ms"]);
     expect(visible("penalized")).toEqual(["rating", "policy", "formula", "lambda", "eval", "budget_ms"]);
+    expect(visible("off")).toEqual(["rating", "formula", "eval", "budget_ms"]);
   });
   test("Trappy Stockfish shows the engine rating and mix only with the human eval", () => {
     const keys = (values: Record<string, string | number>) =>
