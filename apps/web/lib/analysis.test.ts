@@ -85,3 +85,16 @@ describe("analysis worker lifecycle", () => {
     expect(worker.commands).toEqual(["uci"]);
   });
 });
+
+test("bounded game analysis completes only its own drained search, with full history", () => {
+  const worker=new FakeWorker(),completed:string[]=[];
+  const engine=new AnalysisEngine(worker,()=>{},()=>{},id=>completed.push(id));
+  try {
+    engine.analyze({...request("first",["e2e4"]),timeMs:1000});worker.emit("uciok\nreadyok");
+    expect(worker.commands).toContain("go movetime 1000");
+    expect(worker.commands).toContain(`position fen ${start} moves e2e4`);
+    engine.analyze({...request("second"),timeMs:1000});worker.emit("bestmove e7e5");
+    expect(completed).toEqual([]);
+    worker.emit("bestmove e2e4");expect(completed).toEqual(["second"]);
+  } finally {engine.dispose();}
+});

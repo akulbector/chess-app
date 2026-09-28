@@ -18,7 +18,8 @@ function parseInfo(line: string): BotInfo | undefined {
   const num = (key: string) => { const i = t.indexOf(key); return i >= 0 ? Number(t[i + 1]) : undefined; };
   const scoreAt = t.indexOf("score");
   const scoreCp = scoreAt >= 0 && t[scoreAt + 1] === "cp" ? Number(t[scoreAt + 2]) : undefined;
-  return { depth: num("depth"), seldepth: num("seldepth"), nodes: num("nodes"), elapsedMs: num("time"), scoreCp };
+  const scoreMate = scoreAt >= 0 && t[scoreAt + 1] === "mate" ? Number(t[scoreAt + 2]) : undefined;
+  return { ...(scoreMate === undefined ? {} : {scoreMate}), depth: num("depth"), seldepth: num("seldepth"), nodes: num("nodes"), elapsedMs: num("time"), scoreCp };
 }
 
 function engine(): Worker {

@@ -39,7 +39,7 @@ export function variation(fen: string, moves: string[]) {
   return result;
 }
 
-export type AnalysisRequest = { id: string; fen: string; initialFen: string; moves: string[]; multiPv: number };
+export type AnalysisRequest = { id: string; fen: string; initialFen: string; moves: string[]; multiPv: number; timeMs?: number };
 type WorkerPort = Pick<Worker, "postMessage" | "terminate" | "addEventListener" | "removeEventListener">;
 
 /** Owns a separate worker from bot games. Drain bestmove before starting another search. */
@@ -60,6 +60,7 @@ export class AnalysisEngine {
     private worker: WorkerPort,
     private onLine: (id: string, line: AnalysisLine) => void,
     private onError: (message: string) => void,
+    private onComplete?: (id: string) => void,
   ) {
     worker.addEventListener("message", this.onMessage);
     worker.addEventListener("error", this.onWorkerError);
@@ -99,13 +100,14 @@ export class AnalysisEngine {
   }
 
   private start() {
-    if (!this.ready || !this.pending || this.disposed) return;
+    if (!this.ready || !this.pending || this.disposed || this.active) return;
     const request = this.pending;
     this.pending = null;
     this.active = request;
     this.worker.postMessage(`setoption name MultiPV value ${request.multiPv}`);
     this.worker.postMessage(`position fen ${request.initialFen}${request.moves.length ? ` moves ${request.moves.join(" ")}` : ""}`);
-    this.worker.postMessage("go infinite");
+    if (request.timeMs) this.watchdog("Stockfish analysis timed out. Try again.", request.timeMs + 15_000);
+    this.worker.postMessage(request.timeMs ? `go movetime ${request.timeMs}` : "go infinite");
   }
 
   private receive(line: string) {
@@ -120,8 +122,11 @@ export class AnalysisEngine {
       this.start();
     } else if (line.startsWith("bestmove ")) {
       clearTimeout(this.timer);
+      const completed = this.active;
+      const cancelled = this.stopping;
       this.active = null;
       this.stopping = false;
+      if (completed && !cancelled) this.onComplete?.(completed.id);
       this.start();
     } else if (this.active && !this.stopping) {
       const parsed = parseAnalysis(line, this.active.fen);

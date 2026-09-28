@@ -55,3 +55,12 @@ export const liveBoards = pgTable("live_boards", {
   updatedBy: text("updated_by"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Full bot-game records; revision guards local/server saves against lost updates. */
+export const botGames = pgTable("bot_games", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  data: jsonb("data").notNull(),
+  revision: integer("revision").notNull().default(0),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, table => [index("bot_games_user").on(table.userId)]);

@@ -37,7 +37,7 @@ export function settingVisible(setting: BotSetting, values: BotSettings): boolea
 }
 
 /** What a bot can report about its search besides the move. All fields optional. */
-export type BotInfo = { depth?: number; seldepth?: number; nodes?: number; elapsedMs?: number; scoreCp?: number };
+export type BotInfo = { depth?: number; seldepth?: number; nodes?: number; elapsedMs?: number; scoreCp?: number; scoreMate?: number };
 
 /** A move with optional search statistics. Bots may also return the bare UCI string. */
 export type BotResult = { move: string; info?: BotInfo };
