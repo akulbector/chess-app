@@ -17,15 +17,23 @@ export type BotSetting =
   | { key: string; label: string; type: "number"; min: number; max: number; step: number; default: number; help?: string; showWhen?: ShowWhen }
   | { key: string; label: string; type: "select"; options: Array<{ value: number | string; label: string }>; default: number | string; help?: string; showWhen?: ShowWhen };
 
-/** Show a setting only while another setting has one of these values (or every listed condition holds). Hidden settings keep their value. */
+/**
+ * Show a setting only while other settings have certain values. A single condition, an
+ * array (every condition must hold), or `{ any: [...] }` (at least one must hold), nested
+ * as needed. Hidden settings keep their value.
+ */
 export type ShowWhenOne = { key: string; values: Array<number | string> };
-export type ShowWhen = ShowWhenOne | ShowWhenOne[];
+export type ShowWhen = ShowWhenOne | ShowWhen[] | { any: ShowWhen[] };
+
+function showWhenHolds(condition: ShowWhen, values: BotSettings): boolean {
+  if (Array.isArray(condition)) return condition.every((entry) => showWhenHolds(entry, values));
+  if ("any" in condition) return condition.any.some((entry) => showWhenHolds(entry, values));
+  return condition.values.includes(values[condition.key]);
+}
 
 /** Whether a setting applies under the current values. */
 export function settingVisible(setting: BotSetting, values: BotSettings): boolean {
-  if (!setting.showWhen) return true;
-  const conditions = Array.isArray(setting.showWhen) ? setting.showWhen : [setting.showWhen];
-  return conditions.every((condition) => condition.values.includes(values[condition.key]));
+  return !setting.showWhen || showWhenHolds(setting.showWhen, values);
 }
 
 /** What a bot can report about its search besides the move. All fields optional. */

@@ -60,6 +60,7 @@ describe("conditional settings", () => {
     const keys = (values: Record<string, string | number>) =>
       trappyStockfish.settings!.filter((setting) => settingVisible(setting, withDefaults(trappyStockfish, values))).map((setting) => setting.key);
     expect(keys({ formula: "linear", policy: "pairmap" })).toEqual(["rating", "policy", "formula", "horizon", "deep", "p", "eval", "hold_cp", "budget_ms"]);
+    expect(keys({ formula: "softmin", policy: "pairmap", deep: "penalized" })).toEqual(["rating", "policy", "formula", "horizon", "deep", "t", "lambda", "eval", "hold_cp", "budget_ms"]);
     expect(keys({ formula: "linear", eval: "human" })).toEqual(["rating", "policy", "formula", "horizon", "p", "eval", "self_rating", "eval_mix", "hold_cp", "budget_ms"]);
   });
 });

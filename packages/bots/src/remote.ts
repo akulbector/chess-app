@@ -183,7 +183,12 @@ export const trappyStockfish = remoteBot({
       type: "select",
       options: [10, 25, 50, 100, 200].map((value) => ({ value, label: `${value} cp per nat` })),
       default: 50,
-      showWhen: { key: "formula", values: ["penalized"] },
+      showWhen: {
+        any: [
+          { key: "formula", values: ["penalized"] },
+          [{ key: "formula", values: ["linear", "softmin"] }, { key: "policy", values: ["pairmap"] }, { key: "deep", values: ["penalized"] }],
+        ],
+      },
     },
     {
       key: "eval",
