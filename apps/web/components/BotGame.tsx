@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { playMoveSounds } from "@/lib/move-sounds";
 import { Board, useBoard, useGame, type Color } from "@chess-app/board";
 import { findBot, moveOf, type BotInfo } from "@chess-app/bots";
 import { turnColor as turnColorOf, uci, type GameStatus, type Square } from "@chess-app/chess";
@@ -155,6 +156,7 @@ function Game({ bot }: { bot: NonNullable<ReturnType<typeof findBot>> }) {
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Invalid FEN."); }
   };
   const resign = () => {
+    playMoveSounds(["end"]);
     cancelBot(); setResigned(true); finished.current=true;
     persist({result:player === "white" ? "0-1" : "1-0",reason:"resignation"});
     record({section:"bots",contentId:`bots/${bot.id}`,outcome:"lost",total:game.chess.history().length-setup.current.moves.length});

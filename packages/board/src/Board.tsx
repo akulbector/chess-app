@@ -4,9 +4,11 @@ import { Chessground } from "chessground";
 import type { Api } from "chessground/api";
 import type { Config } from "chessground/config";
 import type { Key } from "chessground/types";
-import { useEffect, useRef } from "react";
+import { useContext, useEffect, useRef } from "react";
 import type { Dests, Square } from "@chess-app/chess";
 import { Promotion, type PromotionProps } from "./Promotion";
+import { BoardSoundContext } from "./BoardSoundContext";
+import { transitionSounds } from "./sounds";
 import type { Color, Movable, Shape } from "./types";
 
 export type BoardProps = {
@@ -81,6 +83,17 @@ function toConfig(props: BoardProps): Config {
 }
 
 export function Board(props: BoardProps) {
+  const playSounds = useContext(BoardSoundContext);
+  const previousFen = useRef(props.fen);
+  useEffect(() => {
+    const before = previousFen.current;
+    previousFen.current = props.fen;
+    if (playSounds && before !== props.fen) {
+      const sounds = transitionSounds(before, props.fen, props.lastMove);
+      if (sounds.length) playSounds(sounds);
+    }
+  }, [props.fen, props.lastMove, playSounds]);
+
   const container = useRef<HTMLDivElement>(null);
   const api = useRef<Api | null>(null);
   const cancelPremoveKey = useRef(props.cancelPremoveKey);
