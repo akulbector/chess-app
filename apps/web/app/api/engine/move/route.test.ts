@@ -37,9 +37,9 @@ test("fills Trappy defaults and replaces out-of-range settings", async () => {
   globalThis.fetch = (async (_url: unknown, init?: RequestInit) => { sent = JSON.parse(init!.body as string) as Record<string, unknown>; return Response.json({ move: "e2e4" }); }) as unknown as typeof fetch;
   const start = new Chess();
   expect((await POST(request({ fen: start.fen(), moves: [], engine: "trappy", rating: 5000, p: 25, formula: "other", t: 2001, lambda: 1001, budget_ms: 400 }))).status).toBe(200);
-  expect(sent).toMatchObject({ engine: "trappy", rating: 1500, p: 25, mode: "chance", backup: "linear", t: 100, lambda: 50, eval: "nnue", self_rating: 2500, eval_mix: 100, budget_ms: 3000 });
-  expect((await POST(request({ fen: start.fen(), moves: [], engine: "trappy", formula: "softmin", t: 400, eval: "human", self_rating: 2200, eval_mix: 75 }))).status).toBe(200);
-  expect(sent).toMatchObject({ engine: "trappy", rating: 1500, p: 50, mode: "chance", backup: "softmin", t: 400, lambda: 50, eval: "human", self_rating: 2200, eval_mix: 75, budget_ms: 3000 });
+  expect(sent).toMatchObject({ engine: "trappy", rating: 1500, p: 25, mode: "chance", backup: "linear", t: 100, lambda: 50, eval: "nnue", self_rating: 2500, eval_mix: 100, policy: "student", budget_ms: 3000 });
+  expect((await POST(request({ fen: start.fen(), moves: [], engine: "trappy", formula: "softmin", t: 400, eval: "human", self_rating: 2200, eval_mix: 75, policy: "pairmap" }))).status).toBe(200);
+  expect(sent).toMatchObject({ engine: "trappy", rating: 1500, p: 50, mode: "chance", backup: "softmin", t: 400, lambda: 50, eval: "human", self_rating: 2200, eval_mix: 75, policy: "pairmap", budget_ms: 3000 });
   expect((await POST(request({ fen: start.fen(), moves: [], engine: "trappy", t: "400" }))).status).toBe(200);
   expect(sent).toMatchObject({ mode: "chance", backup: "linear", t: 100 });
 });

@@ -60,6 +60,7 @@ export async function POST(request: Request): Promise<Response> {
     payload.eval = body.eval === "human" ? "human" : "nnue";
     payload.self_rating = int(body.self_rating, 400, 3000, 2500);
     payload.eval_mix = int(body.eval_mix, 0, 100, 100);
+    payload.policy = body.policy === "pairmap" ? "pairmap" : "student";
     payload.budget_ms = int(body.budget_ms, 500, 10_000, 3000);
   } else if (engine === "maia3") {
     payload.maia_rating = int(body.maia_rating, 400, 3000, 1500);

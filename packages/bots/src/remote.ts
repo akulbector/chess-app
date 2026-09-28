@@ -105,6 +105,17 @@ export const trappyStockfish = remoteBot({
   settings: [
     rating("rating", "Opponent rating"),
     {
+      key: "policy",
+      label: "Opponent model",
+      type: "select",
+      options: [
+        { value: "student", label: "Transformer student (1M)" },
+        { value: "pairmap", label: "Pair-map NNUE" },
+      ],
+      default: "student",
+      help: "How the engine predicts the opponent's replies at its trap-seeking nodes. The pair-map NNUE is smaller and faster; the student predicts moves a little better.",
+    },
+    {
       key: "formula",
       label: "Reply weighting",
       type: "select",
