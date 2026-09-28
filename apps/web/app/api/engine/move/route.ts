@@ -63,6 +63,11 @@ export async function POST(request: Request): Promise<Response> {
     payload.policy = body.policy === "pairmap" ? "pairmap" : "student";
     payload.horizon = int(body.horizon, 0, 8, 1);
     payload.deep = body.deep === "penalized" ? "penalized" : "off";
+    if (payload.policy === "student") {
+      // The student answers rows over a pipe, too slowly for deep weighting.
+      if (payload.horizon === 0 || (payload.horizon as number) > 2) payload.horizon = 2;
+      payload.deep = "off";
+    }
     payload.budget_ms = int(body.budget_ms, 500, 10_000, 3000);
   } else if (engine === "maia3") {
     payload.maia_rating = int(body.maia_rating, 400, 3000, 1500);

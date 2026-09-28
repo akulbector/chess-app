@@ -44,6 +44,8 @@ test("fills Trappy defaults and replaces out-of-range settings", async () => {
   expect(sent).toMatchObject({ mode: "chance", backup: "linear", t: 100 });
   expect((await POST(request({ fen: start.fen(), moves: [], engine: "trappy", formula: "off", eval: "human" }))).status).toBe(200);
   expect(sent).toMatchObject({ mode: "off", backup: "linear", eval: "human" });
+  expect((await POST(request({ fen: start.fen(), moves: [], engine: "trappy", policy: "student", horizon: 0, deep: "penalized" }))).status).toBe(200);
+  expect(sent).toMatchObject({ policy: "student", horizon: 2, deep: "off" });
 });
 test("maps each Trappy formula to a backend mode and backup, and clamps lambda", async () => {
   let sent: Record<string, unknown> = {};

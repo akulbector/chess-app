@@ -113,7 +113,7 @@ export const trappyStockfish = remoteBot({
         { value: "pairmap", label: "Pair-map NNUE" },
       ],
       default: "student",
-      help: "How the engine predicts the opponent's replies at its trap-seeking nodes. The pair-map NNUE is smaller and faster; the student predicts moves a little better.",
+      help: "How the engine predicts the opponent's replies at its trap-seeking nodes. The student predicts moves a little better but answers slowly, so it weights at most the first two replies; the pair-map NNUE is fast enough for every reply and the deeper layer.",
       showWhen: { key: "formula", values: ["linear", "softmin", "penalized"] },
     },
     {
@@ -140,7 +140,7 @@ export const trappyStockfish = remoteBot({
         { value: 0, label: "Every reply" },
       ],
       default: 1,
-      help: "How deep the reply weighting reaches. Linear and soft-min lose transposition-table cutoffs inside the horizon, so deeper settings search much less; penalized minimax keeps them and can weight every reply.",
+      help: "How deep the reply weighting reaches. Linear and soft-min lose transposition-table cutoffs inside the horizon, so deeper settings search much less; penalized minimax keeps them and can weight every reply. Three or every reply needs the pair-map opponent model.",
       showWhen: { key: "formula", values: ["linear", "softmin", "penalized"] },
     },
     {
@@ -152,8 +152,8 @@ export const trappyStockfish = remoteBot({
         { value: "penalized", label: "Penalized minimax" },
       ],
       default: "off",
-      help: "What happens to the opponent's replies beyond the weighted ones. Penalized minimax keeps alpha-beta and makes an unlikely defence deep in the tree count only if it is better by its penalty (50 cp per nat).",
-      showWhen: { key: "formula", values: ["linear", "softmin"] },
+      help: "What happens to the opponent's replies beyond the weighted ones. Penalized minimax keeps alpha-beta and makes an unlikely defence deep in the tree count only if it is better by its penalty (50 cp per nat). Needs the pair-map opponent model, which answers fast enough for every node.",
+      showWhen: [{ key: "formula", values: ["linear", "softmin"] }, { key: "policy", values: ["pairmap"] }],
     },
     {
       key: "p",

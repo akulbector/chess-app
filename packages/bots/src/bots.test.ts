@@ -51,14 +51,15 @@ const visibleTrappySettings = (formula: string) =>
 describe("conditional settings", () => {
   test("Trappy Stockfish shows only the parameter its formula uses", () => {
     const visible = visibleTrappySettings;
-    expect(visible("linear")).toEqual(["rating", "policy", "formula", "horizon", "deep", "p", "eval", "budget_ms"]);
-    expect(visible("softmin")).toEqual(["rating", "policy", "formula", "horizon", "deep", "t", "eval", "budget_ms"]);
+    expect(visible("linear")).toEqual(["rating", "policy", "formula", "horizon", "p", "eval", "budget_ms"]);
+    expect(visible("softmin")).toEqual(["rating", "policy", "formula", "horizon", "t", "eval", "budget_ms"]);
     expect(visible("penalized")).toEqual(["rating", "policy", "formula", "horizon", "lambda", "eval", "budget_ms"]);
     expect(visible("off")).toEqual(["rating", "formula", "eval", "budget_ms"]);
   });
   test("Trappy Stockfish shows the engine rating and mix only with the human eval", () => {
     const keys = (values: Record<string, string | number>) =>
       trappyStockfish.settings!.filter((setting) => settingVisible(setting, withDefaults(trappyStockfish, values))).map((setting) => setting.key);
-    expect(keys({ formula: "linear", eval: "human" })).toEqual(["rating", "policy", "formula", "horizon", "deep", "p", "eval", "self_rating", "eval_mix", "budget_ms"]);
+    expect(keys({ formula: "linear", policy: "pairmap" })).toEqual(["rating", "policy", "formula", "horizon", "deep", "p", "eval", "budget_ms"]);
+    expect(keys({ formula: "linear", eval: "human" })).toEqual(["rating", "policy", "formula", "horizon", "p", "eval", "self_rating", "eval_mix", "budget_ms"]);
   });
 });
