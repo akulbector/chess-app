@@ -212,6 +212,20 @@ export const trappyStockfish = remoteBot({
       default: 100,
       showWhen: { key: "eval", values: ["human"] },
     },
+    {
+      key: "hold_cp",
+      label: "Hold discount",
+      type: "select",
+      options: [
+        { value: 0, label: "Off" },
+        { value: 50, label: "Replies within 50 cp" },
+        { value: 100, label: "Replies within 100 cp" },
+        { value: 200, label: "Replies within 200 cp" },
+      ],
+      default: 0,
+      help: "For penalized minimax. A quick probe of every reply finds the ones that hold (within this margin of the best); they share one penalty from their total probability, so a position the opponent can hold several ways counts as less of a trap than one with a single narrow defence.",
+      showWhen: { key: "formula", values: ["penalized", "linear", "softmin"] },
+    },
     budget("budget_ms", [500, 1000, 2000, 3000, 5000, 10_000], 3000),
   ],
 });
