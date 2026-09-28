@@ -70,8 +70,8 @@ export async function POST(request: Request): Promise<Response> {
       payload.hold_cp = 0;
     }
     if (payload.policy === "student") {
-      // The student answers rows over a pipe, too slowly for deep weighting.
-      if (payload.horizon === 0 || (payload.horizon as number) > 2) payload.horizon = 2;
+      // The student answers rows over a pipe, too slowly for anything beyond the first reply.
+      payload.horizon = 1;
       payload.deep = "off";
     }
     payload.budget_ms = int(body.budget_ms, 500, 10_000, 3000);

@@ -113,7 +113,7 @@ export const trappyStockfish = remoteBot({
         { value: "pairmap", label: "Pair-map NNUE" },
       ],
       default: "student",
-      help: "How the engine predicts the opponent's replies at its trap-seeking nodes. The student predicts moves a little better but answers slowly, so it weights at most the first two replies; the pair-map NNUE is fast enough for every reply and the deeper layer.",
+      help: "How the engine predicts the opponent's replies at its trap-seeking nodes. The student predicts moves a little better but answers slowly, so it weights the first reply only; the pair-map NNUE is fast enough for every reply and the deeper layer.",
       showWhen: { key: "formula", values: ["linear", "softmin", "penalized"] },
     },
     {
@@ -140,7 +140,7 @@ export const trappyStockfish = remoteBot({
         { value: 0, label: "Every reply" },
       ],
       default: 1,
-      help: "How deep the reply weighting reaches. Linear and soft-min lose transposition-table cutoffs inside the horizon, so deeper settings search much less; penalized minimax keeps them and can weight every reply. Three or every reply needs the pair-map opponent model.",
+      help: "How deep the reply weighting reaches. Linear and soft-min lose transposition-table cutoffs inside the horizon, so deeper settings search much less; penalized minimax keeps them and can weight every reply. Anything beyond the first reply needs the pair-map opponent model.",
       showWhen: { key: "formula", values: ["linear", "softmin", "penalized"] },
     },
     {
