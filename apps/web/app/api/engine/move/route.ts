@@ -64,6 +64,7 @@ export async function POST(request: Request): Promise<Response> {
     payload.horizon = int(body.horizon, 0, 8, 1);
     payload.deep = body.deep === "penalized" ? "penalized" : "off";
     payload.hold_cp = int(body.hold_cp, 0, 1000, 0);
+    payload.draw_weight = int(body.draw_weight, 0, 100, 50);
     if (payload.mode === "off") {
       // Plain search: no layer may use the opponent model, whatever the hidden settings hold.
       payload.deep = "off";

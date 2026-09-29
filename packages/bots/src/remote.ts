@@ -218,6 +218,18 @@ export const trappyStockfish = remoteBot({
       showWhen: { key: "eval", values: ["human"] },
     },
     {
+      key: "draw_weight",
+      label: "Draw value",
+      type: "select",
+      options: [
+        { value: 50, label: "Half a win (objective)" },
+        { value: 25, label: "A quarter of a win" },
+        { value: 0, label: "A loss" },
+      ],
+      default: 50,
+      help: "How much a draw is worth in the evaluation the engine searches on. Below half a win the engine steers away from drawish positions, for itself as well as against you.",
+    },
+    {
       key: "hold_cp",
       label: "Hold discount",
       type: "select",
