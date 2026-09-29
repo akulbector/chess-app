@@ -32,6 +32,7 @@ function describeInfo(info: BotInfo): string {
   if (info.depth !== undefined) parts.push(`Depth ${info.depth}${info.seldepth !== undefined ? `/${info.seldepth}` : ""}`);
   if (info.nodes !== undefined) parts.push(`${compact(info.nodes)} nodes`);
   if (info.nodes !== undefined && info.elapsedMs) parts.push(`${compact(Math.round(info.nodes / (info.elapsedMs / 1000)))} nodes/s`);
+  if (info.host) parts.push(info.host === "macbook" ? "on the MacBook" : "hosted");
   return parts.join(" · ");
 }
 

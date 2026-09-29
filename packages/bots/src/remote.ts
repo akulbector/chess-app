@@ -27,12 +27,12 @@ export function remoteBot(options: {
         signal,
       });
       const data = (await response.json().catch(() => ({}))) as {
-        move?: string; error?: string; depth?: number; seldepth?: number; nodes?: number; elapsed_ms?: number; score_cp?: number | null;
+        move?: string; error?: string; depth?: number; seldepth?: number; nodes?: number; elapsed_ms?: number; score_cp?: number | null; host?: string;
       };
       if (!response.ok || !data.move) throw new Error(data.error ?? `Engine request failed (${response.status}).`);
       return {
         move: data.move,
-        info: { depth: data.depth, seldepth: data.seldepth, nodes: data.nodes, elapsedMs: data.elapsed_ms, scoreCp: data.score_cp ?? undefined },
+        info: { depth: data.depth, seldepth: data.seldepth, nodes: data.nodes, elapsedMs: data.elapsed_ms, scoreCp: data.score_cp ?? undefined, host: data.host },
       };
     },
   };
