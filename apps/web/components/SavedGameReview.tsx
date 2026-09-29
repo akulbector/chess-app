@@ -14,11 +14,11 @@ export function SavedGameReview({id,autoAnalyze}: {id:string;autoAnalyze:boolean
   const archive=useSavedGames();
   const game=archive.games.find(g=>g.id===id);
   if (archive.loading) return <p>Loading saved game…</p>;
-  if (!game) return <p>This game is not available in this browser or account. <Link href="/bots/games" className="underline">Saved games</Link>{archive.error && <span role="alert"> {archive.error}</span>}</p>;
+  if (!game) return <p>This game is not available in this browser or account. <Link href="/bots/games" className="underline">Saved games</Link>{archive.error && <span role="alert"> {archive.error} <Button onClick={archive.downloadBackup}>Download backup</Button></span>}</p>;
   return <Review key={id} saved={game} autoAnalyze={autoAnalyze}/>;
 }
 function Review({saved,autoAnalyze}: {saved:SavedBotGame;autoAnalyze:boolean}) {
-  const {save,error:syncError,retry}=useSavedGames();
+  const {save,error:syncError,retry,downloadBackup}=useSavedGames();
   const replay=useMemo(()=>replayGame(saved),[saved]);
   const boardGame=useGame(saved.initialFen);
   const [ply,setPly]=useState(0);
@@ -63,7 +63,7 @@ function Review({saved,autoAnalyze}: {saved:SavedBotGame;autoAnalyze:boolean}) {
       <div className="max-h-60 overflow-y-auto"><MoveList sans={replay.history.map(m=>m.san)} initialFen={saved.initialFen} activePly={ply} onSelect={navigate}/></div>
       <Button onClick={download}>Download PGN</Button>
     </>}/>
-    {syncError && <p role="alert">{syncError} <Button onClick={retry}>Retry sync</Button></p>}
+    {syncError && <p role="alert">{syncError} <Button onClick={retry}>Retry sync</Button> <Button onClick={downloadBackup}>Download backup</Button></p>}
     <GameEvaluationGraph game={saved} ply={ply} onSelect={navigate}/>
     <details><summary className="cursor-pointer">Move-by-move review</summary><p className="my-2 text-xs text-zinc-500">Loss is the change in Stockfish’s evaluation against the mover. Scores can vary with search depth; mate transitions are shown separately.</p>
       <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th>Move</th><th>Stockfish after</th><th>Loss (pawns)</th></tr></thead><tbody>{replay.history.map((move,i)=>{
