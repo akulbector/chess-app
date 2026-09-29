@@ -1,4 +1,5 @@
 export type Settings = {
+  showMaterial: boolean;
   soundEnabled: boolean;
   soundVolume: number;
   /** Move to the next item on its own after a solve, a judgement or a replay. */
@@ -9,7 +10,7 @@ export type Settings = {
   solitaireOtb: boolean;
 };
 
-export const DEFAULT_SETTINGS: Settings = { soundEnabled: true, soundVolume: 60, autoNext: false, autoNextDelayMs: 1500, solitaireOtb: false };
+export const DEFAULT_SETTINGS: Settings = { showMaterial: false, soundEnabled: true, soundVolume: 60, autoNext: false, autoNextDelayMs: 1500, solitaireOtb: false };
 
 const KEY = "chess-app:settings";
 const listeners = new Set<() => void>();

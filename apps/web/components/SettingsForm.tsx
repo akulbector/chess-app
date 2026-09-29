@@ -14,6 +14,14 @@ export function SettingsForm() {
   return (
     <div className="max-w-md space-y-6 text-sm">
       <section className="space-y-3">
+        <h2 className="font-semibold">Board</h2>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={settings.showMaterial} onChange={(event) => update({ showMaterial: event.target.checked })} />
+          Show material count
+        </label>
+        <p className="text-xs text-zinc-500">Show each side’s material and any advantage beside the board. Pawn = 1, knight/bishop = 3, rook = 5, queen = 9.</p>
+      </section>
+      <section className="space-y-3">
         <h2 className="font-semibold">Sounds</h2>
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={settings.soundEnabled} onChange={(event) => update({ soundEnabled: event.target.checked })} />

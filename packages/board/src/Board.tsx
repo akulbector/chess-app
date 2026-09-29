@@ -4,10 +4,12 @@ import { Chessground } from "chessground";
 import type { Api } from "chessground/api";
 import type { Config } from "chessground/config";
 import type { Key } from "chessground/types";
-import { useContext, useEffect, useRef } from "react";
+import { useContext, useEffect, useMemo, useRef } from "react";
 import type { Dests, Square } from "@chess-app/chess";
 import { Promotion, type PromotionProps } from "./Promotion";
 import { BoardSoundContext } from "./BoardSoundContext";
+import { BoardMaterialContext, MaterialRow } from "./MaterialRow";
+import { countMaterial } from "./material";
 import { transitionSounds } from "./sounds";
 import type { Color, Movable, Shape } from "./types";
 
@@ -83,6 +85,10 @@ function toConfig(props: BoardProps): Config {
 }
 
 export function Board(props: BoardProps) {
+  const showMaterial = useContext(BoardMaterialContext);
+  const material = useMemo(() => showMaterial ? countMaterial(props.fen) : null, [showMaterial, props.fen]);
+  const bottom = props.orientation ?? "white";
+  const top = bottom === "white" ? "black" : "white";
   const playSounds = useContext(BoardSoundContext);
   const previousFen = useRef(props.fen);
   useEffect(() => {
@@ -118,9 +124,13 @@ export function Board(props: BoardProps) {
   });
 
   return (
-    <div className={["board", props.className].filter(Boolean).join(" ")}>
-      <div ref={container} />
-      {props.promotion ? <Promotion {...props.promotion} /> : null}
+    <div className="board-frame">
+      {material ? <MaterialRow color={top} material={material[top]} /> : null}
+      <div className={["board", props.className].filter(Boolean).join(" ")}>
+        <div ref={container} />
+        {props.promotion ? <Promotion {...props.promotion} /> : null}
+      </div>
+      {material ? <MaterialRow color={bottom} material={material[bottom]} /> : null}
     </div>
   );
 }

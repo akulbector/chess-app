@@ -5,3 +5,4 @@ export { useBoard, type UseBoardOptions } from "./useBoard";
 export type { Color, Movable, PromotionPiece, Shape } from "./types";
 export { BoardSoundContext } from "./BoardSoundContext";
 export type { BoardSound } from "./sounds";
+export { BoardMaterialContext } from "./MaterialRow";

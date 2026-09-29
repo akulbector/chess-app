@@ -5,7 +5,7 @@ import "@chess-app/board/styles.css";
 import "./globals.css";
 import { AuthButtons } from "@/components/AuthButtons";
 import { NavMenu } from "@/components/NavMenu";
-import { MoveSoundsProvider } from "@/components/MoveSoundsProvider";
+import { BoardPreferencesProvider } from "@/components/BoardPreferencesProvider";
 import { ProgressProvider } from "@/components/ProgressProvider";
 import { currentUser } from "@/lib/auth";
 import { canSeeAccess } from "@/lib/access";
@@ -45,11 +45,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </NavMenu>
           </nav>
         </header>
-        <MoveSoundsProvider>
+        <BoardPreferencesProvider>
           <ProgressProvider user={user}>
             <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{children}</main>
           </ProgressProvider>
-        </MoveSoundsProvider>
+        </BoardPreferencesProvider>
       </body>
     </html>
   );

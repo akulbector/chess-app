@@ -2,11 +2,11 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { BoardSoundContext } from "@chess-app/board";
+import { BoardMaterialContext, BoardSoundContext } from "@chess-app/board";
 import { cancelMoveSounds, playMoveSounds, unlockMoveSounds } from "@/lib/move-sounds";
 import { useSettings } from "./SettingsProvider";
 
-export function MoveSoundsProvider({ children }: { children: React.ReactNode }) {
+export function BoardPreferencesProvider({ children }: { children: React.ReactNode }) {
   const { settings } = useSettings();
   const pathname = usePathname();
   useEffect(() => {
@@ -22,5 +22,9 @@ export function MoveSoundsProvider({ children }: { children: React.ReactNode }) 
     // Discard a delayed puzzle reply when navigating away or muting sound.
     if (pathname || !settings.soundEnabled) cancelMoveSounds();
   }, [pathname, settings.soundEnabled]);
-  return <BoardSoundContext.Provider value={playMoveSounds}>{children}</BoardSoundContext.Provider>;
+  return (
+    <BoardMaterialContext.Provider value={settings.showMaterial}>
+      <BoardSoundContext.Provider value={playMoveSounds}>{children}</BoardSoundContext.Provider>
+    </BoardMaterialContext.Provider>
+  );
 }

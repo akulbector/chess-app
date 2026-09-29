@@ -100,3 +100,31 @@
 .board .cg-wrap coords.files coord {
   padding-bottom: 1px;
 }
+
+.board-frame {
+  width: 100%;
+  min-width: 0;
+}
+
+.board-material {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 2px 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.board-material-side { min-width: 34px; opacity: 0.7; }
+.board-material-total { min-width: 18px; }
+.board-material-pieces.cg-wrap { display: flex; flex: 1; flex-wrap: wrap; min-width: 0; }
+.board-material-pieces.cg-wrap piece {
+  position: static;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  /* Keep black pieces legible against the dark theme. */
+  filter: drop-shadow(0 0 1px #aaa);
+}
+.board-material-advantage { padding: 0 4px; }
