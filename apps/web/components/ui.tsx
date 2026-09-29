@@ -50,12 +50,13 @@ export function CardGrid({ children }: { children: ReactNode }) {
 }
 
 /** Board on the left, controls on the right; stacked on phones. The toolbar sits above the board. */
-export function BoardLayout({ board, aside, toolbar }: { board: ReactNode; aside: ReactNode; toolbar?: ReactNode }) {
+export function BoardLayout({ board, aside, toolbar, belowBoard }: { board: ReactNode; aside: ReactNode; toolbar?: ReactNode; belowBoard?: ReactNode }) {
   return (
     <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_18rem]">
       <div className="mx-auto flex w-full max-w-[min(100%,calc(100dvh-16rem))] flex-col gap-3">
         {toolbar ? <div className="flex items-center justify-between gap-3 text-sm">{toolbar}</div> : null}
         {board}
+        {belowBoard}
       </div>
       <aside className="flex flex-col gap-4 text-sm">{aside}</aside>
     </div>

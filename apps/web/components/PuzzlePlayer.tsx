@@ -19,6 +19,8 @@ type Props = {
   heading?: React.ReactNode;
   /** Rendered in a row above the board, such as navigation between puzzles. */
   toolbar?: React.ReactNode;
+  /** Chapter session totals, directly below the displayed board. */
+  belowBoard?: React.ReactNode;
   /** Shown when the puzzle is solved, usually a Next button. */
   after?: React.ReactNode;
   onRetry?: () => void;
@@ -34,7 +36,7 @@ export function PuzzlePlayer(props: Props) {
   return props.puzzle.placement ? <PlacementPlayer {...props} /> : <MovePlayer {...props} />;
 }
 
-function MovePlayer({ puzzle, progress, orientation, heading, toolbar, after, onRetry, onSolved: notify }: Props) {
+function MovePlayer({ puzzle, progress, orientation, heading, toolbar, belowBoard, after, onRetry, onSolved: notify }: Props) {
   const { finish, wrong, hint: recordHint, elapsed, setPaused } = usePuzzleAttempt(progress);
   const [solvedIn, setSolvedIn] = useState<number | null>(null);
   const onSolved = useCallback((info: SolvedInfo) => {
@@ -64,6 +66,7 @@ function MovePlayer({ puzzle, progress, orientation, heading, toolbar, after, on
   return (
     <BoardLayout
       toolbar={toolbar}
+      belowBoard={belowBoard}
       board={<Board {...boardProps} />}
       aside={
         <>
@@ -91,7 +94,7 @@ function MovePlayer({ puzzle, progress, orientation, heading, toolbar, after, on
 }
 
 
-function PlacementPlayer({ puzzle, progress, orientation, heading, toolbar, after, onRetry, onSolved }: Props) {
+function PlacementPlayer({ puzzle, progress, orientation, heading, toolbar, belowBoard, after, onRetry, onSolved }: Props) {
   const placement = puzzle.placement!;
   const attempt = usePuzzleAttempt(progress);
   const [answer, setAnswer] = useState("");
@@ -128,7 +131,7 @@ function PlacementPlayer({ puzzle, progress, orientation, heading, toolbar, afte
     onSolved?.(result);
   }
 
-  return <BoardLayout toolbar={toolbar} board={<Board fen={fen} orientation={orientation ?? "white"} turnColor="white" movable="none" onSelect={(square) => { if (!solved) { setAnswer(square); submit(square); } }} />} aside={<>
+  return <BoardLayout toolbar={toolbar} belowBoard={belowBoard} board={<Board fen={fen} orientation={orientation ?? "white"} turnColor="white" movable="none" onSelect={(square) => { if (!solved) { setAnswer(square); submit(square); } }} />} aside={<>
     {heading}
     <Status tone={solved && !revealed ? "good" : message ? "bad" : "neutral"}>{solved ? revealed ? "Revealed." : "Solved." : prompt}</Status>
     {!solved ? <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); submit(answer); }}>

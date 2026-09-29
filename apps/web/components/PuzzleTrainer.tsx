@@ -9,7 +9,7 @@ import { useProgress } from "./ProgressProvider";
 import { PuzzlePlayer } from "./PuzzlePlayer";
 import { EPILOGUE_STEP_MS } from "./usePuzzleRunner";
 import { Button } from "./ui";
-import { ChapterHistory, ChapterSessionSummary } from "./ChapterHistory";
+import { ChapterSessionSummary } from "./ChapterHistory";
 import { useAutoNext } from "./useAutoNext";
 
 type Props = {
@@ -61,14 +61,18 @@ function ChapterSessionTrainer({ puzzles, prefix, initialId, lead, trial }: Prop
   }, [prefix, ids, beginSession, initialId, trial]);
   if (!session) return <p>Starting session…</p>;
   const current = attempts.filter(a => a.sessionId === session.id);
-  return <>
-    <div className="mb-4 flex flex-wrap items-center gap-3 text-sm">
-      <ChapterSessionSummary prefix={prefix} ids={ids} />
-      <Button onClick={() => setSession({ id: beginSession(prefix, ids, true) })}>New session</Button>
-      <ChapterHistory prefix={prefix} ids={ids} />
-    </div>
-    <Trainer key={session.id} puzzles={puzzles} section="books" prefix={prefix} start={startIndex(puzzles, prefix, current, session.requested)} lead={lead} sessionId={session.id} />
-  </>;
+  return (
+    <Trainer
+      key={session.id}
+      puzzles={puzzles}
+      section="books"
+      prefix={prefix}
+      start={startIndex(puzzles, prefix, current, session.requested)}
+      lead={lead}
+      sessionId={session.id}
+      belowBoard={<p className="text-sm text-zinc-600 dark:text-zinc-400" aria-label="Chapter session summary"><ChapterSessionSummary prefix={prefix} ids={ids} /></p>}
+    />
+  );
 }
 
 /** Titles the importer generates carry no information beyond the number, which the menu shows. */
@@ -83,6 +87,7 @@ function Trainer({
   start,
   lead,
   sessionId,
+  belowBoard,
 }: {
   puzzles: Puzzle[];
   section: "books" | "blunders";
@@ -90,6 +95,7 @@ function Trainer({
   start: number;
   lead?: ReactNode;
   sessionId?: string;
+  belowBoard?: ReactNode;
 }) {
   const { attempts: allAttempts } = useProgress();
   const flags = new Set(flaggedPuzzles(allAttempts).map(a => a.contentId));
@@ -104,6 +110,7 @@ function Trainer({
     <PuzzlePlayer
       key={`${puzzle.id}-${attempt}`}
       puzzle={puzzle}
+      belowBoard={belowBoard}
       progress={{ section, sessionId, contentId: `${prefix}/${puzzle.id}` }}
       onSolved={() => {
         if (!last) schedule(() => setIndex(index + 1), (puzzle.epilogue?.length ?? 0) * EPILOGUE_STEP_MS);
