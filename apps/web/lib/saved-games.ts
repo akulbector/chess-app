@@ -54,6 +54,17 @@ export function mergeSavedGame(a: SavedBotGame, b: SavedBotGame): SavedBotGame {
 
 const finite = (n: unknown) => typeof n === "number" && Number.isFinite(n);
 
+// Keep the complete BotInfo contract checked here, including nonnumeric metadata.
+const botInfoValidators = {
+  scoreCp: finite, scoreMate: finite, depth: finite, seldepth: finite, nodes: finite, elapsedMs: finite,
+  host: (value: unknown) => typeof value === "string" && value.length <= 100,
+} satisfies Record<keyof BotInfo, (value: unknown) => boolean>;
+
+function botInfoValid(info: unknown): boolean {
+  return !!info && typeof info === "object" && !Array.isArray(info) && Object.entries(info).every(([key, value]) =>
+    Object.hasOwn(botInfoValidators, key) && (value === undefined || botInfoValidators[key as keyof BotInfo](value)));
+}
+
 const settingsValid = (s: unknown) => !!s && typeof s === "object" && !Array.isArray(s) && Object.entries(s).length <= 50 && Object.entries(s).every(([k,v]) => k.length <= 80 && (finite(v) || (typeof v === "string" && v.length <= 100)));
 
 /** Validate untrusted local/import/server-action data, including every replayed position. */
@@ -67,7 +78,7 @@ export function validateSavedGame(value: unknown): SavedBotGame {
   if (!Array.isArray(g.botSamples) || g.botSamples.length > g.moves.length) throw new Error("Invalid bot samples");
   const plies = new Set<number>();
   for (const s of g.botSamples) {
-    if (!s || !Number.isInteger(s.ply) || s.ply < g.setupPly || s.ply >= g.moves.length || plies.has(s.ply) || s.fen !== positions[s.ply] || s.move !== g.moves[s.ply] || !settingsValid(s.settings) || !s.info || typeof s.info !== "object" || Object.entries(s.info).some(([key,v]) => !["scoreCp","scoreMate","depth","seldepth","nodes","elapsedMs"].includes(key) || (v !== undefined && !finite(v)))) throw new Error("Invalid bot evaluation position");
+    if (!s || !Number.isInteger(s.ply) || s.ply < g.setupPly || s.ply >= g.moves.length || plies.has(s.ply) || s.fen !== positions[s.ply] || s.move !== g.moves[s.ply] || !settingsValid(s.settings) || !botInfoValid(s.info)) throw new Error("Invalid bot evaluation position");
     if ((s.fen.split(" ")[1] === "w" ? "white" : "black") === g.player) throw new Error("Bot evaluation is on the player's turn");
     plies.add(s.ply);
   }

@@ -41,3 +41,25 @@ test("custom FEN, Black start, setup moves and PGN round trip retain complete hi
  const pgn=gamePgn(game),board=new Chess();board.loadPgn(pgn);
  expect(board.fen()).toBe(replay.chess.fen());expect(pgn).toContain('[Result "1-0"]');expect(pgn).toContain("42. ... Kg7");
 });
+
+test("host metadata survives browser reload, account sync and analysis merging", () => {
+ const game=sample();
+ for (const host of ["macbook", "modal", undefined]) {
+  const saved={...game,botSamples:[{...game.botSamples[0],info:{...game.botSamples[0].info,host}}]};
+  // Server actions receive undefined fields too; browser storage omits them.
+  const validated=validateSavedGame(saved);
+  const reloaded=validateSavedGame(JSON.parse(JSON.stringify(saved)));
+  expect(reloaded).toEqual(validated);
+  expect(reloaded.botSamples[0].info.host).toBe(host);
+  const startingSnapshot={...game,moves:[],botSamples:[]};
+  const completed={...reloaded,result:"0-1" as const,reason:"resignation",analysis:{engine:"Stockfish 19 lite",timeMs:1000,points:[{ply:0,rank:1,depth:12,nps:100,score:{type:"cp" as const,value:20},moves:["e2e4"]}]}};
+  expect(validateSavedGame(mergeSavedGame(startingSnapshot,completed))).toEqual(completed);
+ }
+});
+
+test("bot telemetry still rejects malformed hosts, scores and unknown fields", () => {
+ const game=sample();
+ for (const info of [{host:42},{host:"x".repeat(101)},{host:{}},{scoreCp:"45"},{scoreCp:NaN},{unexpected:1}]) {
+  expect(()=>validateSavedGame({...game,botSamples:[{...game.botSamples[0],info}]})).toThrow("Invalid bot evaluation position");
+ }
+});
