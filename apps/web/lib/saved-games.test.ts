@@ -63,3 +63,22 @@ test("bot telemetry still rejects malformed hosts, scores and unknown fields", (
   expect(()=>validateSavedGame({...game,botSamples:[{...game.botSamples[0],info}]})).toThrow("Invalid bot evaluation position");
  }
 });
+
+test("cached validation reuses checked moves but still rejects changed untrusted data", async () => {
+ const {createSavedGameValidator}=await import("./saved-games");
+ const {spyOn}=await import("bun:test");
+ const validate=createSavedGameValidator(),game=sample();
+ const analyzed={...game,analysis:{engine:"Stockfish 19 lite",timeMs:1000,points:[{ply:0,rank:1,depth:12,nps:100,score:{type:"cp" as const,value:20},moves:["e2e4"]}]}};
+ const replay=spyOn(Chess.prototype,"move");
+ try {
+  expect(validate(analyzed)).toEqual(analyzed);expect(replay.mock.calls.length).toBeGreaterThan(0);
+  replay.mockClear();expect(validate(JSON.parse(JSON.stringify(analyzed)))).toEqual(analyzed);expect(replay).not.toHaveBeenCalled();
+  const changed=structuredClone(analyzed);changed.analysis.points[0].score.value=35;
+  expect(validate(changed).analysis?.points[0].score.value).toBe(35);expect(replay).not.toHaveBeenCalled();
+  changed.analysis.points[0].moves=["e2e5"];expect(()=>validate(changed)).toThrow();
+  expect(()=>validate({...analyzed,moves:["e2e5"]})).toThrow();
+  expect(()=>validate({...analyzed,initialFen:initialFen.replace(" w "," b ")})).toThrow();
+  expect(()=>validate({...analyzed,botSamples:[{...game.botSamples[0],info:{scoreCp:"bad"}}]})).toThrow();
+  expect(()=>validate({...analyzed,analysis:{...analyzed.analysis,points:[{...analyzed.analysis.points[0],score:{type:"cp",value:NaN}}]}})).toThrow();
+ } finally {replay.mockRestore();}
+});

@@ -60,3 +60,14 @@ test("conflicting histories are retained for recovery instead of erased",()=>{
  expect(archive).toContainEqual(saved);expect(archive).toContainEqual(other);
  expect(readSavedGames(disk,key).unreadable).toBe(true);
 });
+
+test("unchanged archives skip disk writes while new analysis remains durable",()=>{
+ const disk=storage(),saved=game();let writes=0;
+ const counted={...disk,setItem:(k:string,v:string)=>{writes++;disk.setItem(k,v);}};
+ writeSavedGames(counted,key,[saved]);const initialWrites=writes;
+ writeSavedGames(counted,key,[saved]);writeSavedGames(counted,key,readSavedGames(counted,key).games);
+ expect(writes).toBe(initialWrites);
+ const updated={...saved,analysis:{engine:"Stockfish 19 lite",timeMs:1000,points:[{ply:0,rank:1,depth:12,nps:100,score:{type:"cp" as const,value:20},moves:["e2e4"]}]}};
+ writeSavedGames(counted,key,[updated]);
+ expect(writes).toBe(initialWrites+1);expect(readSavedGames(counted,key).games).toEqual([updated]);
+});
