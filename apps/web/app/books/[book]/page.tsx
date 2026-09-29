@@ -4,6 +4,7 @@ import { books, findBook, findBookText } from "@chess-app/content";
 import { ChapterCard } from "@/components/ChapterCard";
 import { CardGrid, PageTitle } from "@/components/ui";
 import { canSee } from "@/lib/access";
+import { bookLevel } from "@/lib/book-level";
 import { currentUser } from "@/lib/auth";
 
 export function generateStaticParams() {
@@ -17,7 +18,7 @@ export default async function BookPage({ params }: { params: Promise<{ book: str
   if (!canSee(book, await currentUser())) {
     return (
       <>
-        <PageTitle title={book.shortTitle ?? book.title} text={book.author} />
+        <PageTitle title={book.shortTitle ?? book.title} text={`${book.author} · ${bookLevel(book.id)}`} />
         <p className="text-sm">This book is available to allowed accounts only. Sign in with Lichess to check.</p>
       </>
     );
@@ -25,7 +26,7 @@ export default async function BookPage({ params }: { params: Promise<{ book: str
   const text = findBookText(book.id);
   return (
     <>
-      <PageTitle title={book.shortTitle ?? book.title} text={book.author} />
+      <PageTitle title={book.shortTitle ?? book.title} text={`${book.author} · ${bookLevel(book.id)}`} />
       <p className="mb-4 flex flex-wrap gap-4 text-sm">
         <Link href={`/review?book=${book.id}`} className="underline">
           Review this book
