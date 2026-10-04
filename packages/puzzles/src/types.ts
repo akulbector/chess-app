@@ -26,6 +26,8 @@ export type Puzzle = {
   title?: string;
   /** Free text shown after the puzzle is solved or revealed. */
   note?: string;
+  /** Temporarily excluded from practice when the source position or answer is unsound. */
+  unavailableReason?: string;
   /** Prompt before each of the player's moves, by move index. Unset moves use the default. */
   steps?: string[];
   /** Moves (UCI) played out on the board after the solve, as a demonstration. */

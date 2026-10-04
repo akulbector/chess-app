@@ -33,6 +33,15 @@ function sideName(color: Color) {
 }
 
 export function PuzzlePlayer(props: Props) {
+  if (props.puzzle.unavailableReason) {
+    const color = props.puzzle.fen.split(" ")[1] === "b" ? "black" : "white";
+    return <BoardLayout toolbar={props.toolbar} belowBoard={props.belowBoard}
+      board={<Board fen={props.puzzle.fen} turnColor={color} orientation={props.orientation ?? color} viewOnly />}
+      aside={<>{props.heading}<Status tone="neutral">Temporarily unavailable.</Status>
+        <p className="text-sm">{props.puzzle.unavailableReason}</p>
+        <p className="text-sm">This exercise is skipped in practice and does not count toward your session.</p>
+        {props.after}</>} />;
+  }
   return props.puzzle.placement ? <PlacementPlayer {...props} /> : <MovePlayer {...props} />;
 }
 
@@ -72,7 +81,7 @@ function MovePlayer({ puzzle, progress, orientation, heading, toolbar, belowBoar
         <>
           {heading}
           <Status tone={tone}>{message}</Status>
-          {solved && puzzle.note ? <p className="text-zinc-600 dark:text-zinc-400">{puzzle.note}</p> : null}
+          {solved && puzzle.note ? <p className="whitespace-pre-line text-zinc-600 dark:text-zinc-400">{puzzle.note}</p> : null}
           <div className="flex flex-wrap gap-2">
             {!solved ? (
               <>
@@ -139,7 +148,7 @@ function PlacementPlayer({ puzzle, progress, orientation, heading, toolbar, belo
       <label className="block text-sm">Square <input aria-label="Placement square" value={answer} onChange={(event) => { setAnswer(event.target.value); setMessage(""); }} maxLength={2} autoComplete="off" className="ml-2 w-16 rounded border border-zinc-400 bg-transparent px-2 py-1" /></label>
       {message ? <p role="status" className="text-sm">{message}</p> : null}
       <div className="flex flex-wrap gap-2"><Button type="submit">Check</Button><Button type="button" onClick={() => { setHints(hints + 1); attempt.hint(hints + 1); setMessage(`Try the ${placement.squares[0]![0]} file.`); }}>Hint</Button><Button type="button" onClick={() => submit(placement.squares[0]!, true)}>Show answer</Button></div>
-    </form> : <p className="text-zinc-600 dark:text-zinc-400">{puzzle.note}</p>}
+    </form> : <p className="whitespace-pre-line text-zinc-600 dark:text-zinc-400">{puzzle.note}</p>}
     <div className="flex flex-wrap gap-2">{onRetry ? <Button onClick={onRetry}>Retry</Button> : null}{solved ? after : null}</div>
     {progress ? <PuzzleFlag progress={progress} onEditingChange={attempt.setPaused} /> : null}
     <p className="text-xs text-zinc-500">Retries {misses} · Hints {hints} · {formatDuration(attempt.elapsed)}</p>

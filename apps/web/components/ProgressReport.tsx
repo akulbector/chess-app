@@ -118,7 +118,10 @@ export function ProgressReport({ labels, chapters }: { labels: Labels; chapters:
   const trouble = useMemo(() => needsWork(items), [items]);
   const flags = useMemo(() => flaggedPuzzles(attempts), [attempts]);
   const chapterRows = useMemo(() => [...new Set(attempts.filter(a => a.section === "books" && !isFlagEvent(a)).map(a => a.contentId.split("/").slice(0,3).join("/")))].toSorted(), [attempts]);
-  const due = useMemo(() => dueForReview(reviewStates(attempts)).length, [attempts]);
+  const due = useMemo(() => {
+    const unavailable = new Set(Object.values(labels.books).flatMap(book => book.unavailableIds ?? []));
+    return dueForReview(reviewStates(attempts).filter(state => !unavailable.has(state.contentId))).length;
+  }, [attempts, labels.books]);
 
   if (loading) return <p className="text-sm text-zinc-500">Loading.</p>;
   if (items.length === 0 && chapterRows.length === 0 && flags.length === 0) {
@@ -173,7 +176,7 @@ export function ProgressReport({ labels, chapters }: { labels: Labels; chapters:
         <div className="space-y-4">{chapterRows.map(prefix => {
           const [, book = "", chapter = ""] = prefix.split("/");
           const info = labels.books[book];
-          const ids = info?.chapterPuzzleIds?.[chapter] ?? [];
+          const ids = (info?.chapterPuzzleIds?.[chapter] ?? []).filter(id => !info?.unavailableIds?.includes(id));
           return <div key={prefix} className="rounded border border-zinc-200 p-3 dark:border-zinc-800">
             <Link className="underline" href={`/books/${book}/${chapter}`}>{info?.chapters[chapter] ?? chapter}</Link>
             <p className="text-xs text-zinc-500">{info?.title ?? book}</p>

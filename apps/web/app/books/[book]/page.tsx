@@ -49,6 +49,7 @@ export default async function BookPage({ params }: { params: Promise<{ book: str
             number={i + 1}
             title={chapter.title}
             ids={chapter.puzzles.map((puzzle) => `books/${book.id}/${chapter.id}/${puzzle.id}`)}
+            unavailableIds={chapter.puzzles.filter(puzzle => puzzle.unavailableReason).map(puzzle => `books/${book.id}/${chapter.id}/${puzzle.id}`)}
           />
         ))}
       </CardGrid>

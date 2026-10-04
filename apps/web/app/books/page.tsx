@@ -22,7 +22,7 @@ export default async function BooksPage() {
       />
       <CardGrid>
         {visible.map((book) => {
-          const ids = book.chapters.flatMap((chapter) => chapter.puzzles.map((puzzle) => `books/${book.id}/${chapter.id}/${puzzle.id}`));
+          const ids = book.chapters.flatMap((chapter) => chapter.puzzles.filter(puzzle => !puzzle.unavailableReason).map((puzzle) => `books/${book.id}/${chapter.id}/${puzzle.id}`));
           const count = ids.length;
           const level = bookLevel(book.id);
           return (

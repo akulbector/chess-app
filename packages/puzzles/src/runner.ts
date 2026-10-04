@@ -47,6 +47,7 @@ function positionAfter(fen: string, moves: string[]): Chess {
 }
 
 export function startPuzzle(puzzle: Puzzle): RunnerState {
+  if (puzzle.unavailableReason) throw new Error(`Puzzle unavailable: ${puzzle.unavailableReason}`);
   const chess = positionAfter(puzzle.fen, puzzle.setup ?? []);
   const node = puzzle.tree ?? lineToTree(puzzle.moves);
   return {

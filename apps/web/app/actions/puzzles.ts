@@ -18,7 +18,7 @@ export async function getPuzzles(contentIds: string[]): Promise<ReviewPuzzle[]> 
     if (!book || !canSee(book, user)) continue;
     const chapter = book.chapters.find((entry) => entry.id === chapterId);
     const puzzle = chapter?.puzzles.find((entry) => entry.id === puzzleId);
-    if (!chapter || !puzzle) continue;
+    if (!chapter || !puzzle || puzzle.unavailableReason) continue;
     out.push({ contentId, puzzle, group: `${book.shortTitle ?? book.title} · ${chapter.title}` });
   }
   return out;

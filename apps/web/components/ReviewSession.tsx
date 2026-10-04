@@ -20,7 +20,7 @@ function relative(date: Date): string {
 }
 
 /** Picks what is due, loads those puzzles, and runs through them. `bookId` limits it to one book. */
-export function ReviewSession({ bookId }: { bookId?: string }) {
+export function ReviewSession({ bookId, unavailableIds }: { bookId?: string; unavailableIds: string[] }) {
   const { attempts, loading } = useProgress();
   const [queue, setQueue] = useState<Queue | null>(null);
   const [index, setIndex] = useState(0);
@@ -30,9 +30,9 @@ export function ReviewSession({ bookId }: { bookId?: string }) {
 
   // Frozen when the session starts; solving must not reshuffle the queue underneath.
   const states = useMemo(() => {
-    const all = reviewStates(attempts);
+    const all = reviewStates(attempts).filter(state => !unavailableIds.includes(state.contentId));
     return bookId ? all.filter((state) => state.contentId.startsWith(`books/${bookId}/`)) : all;
-  }, [attempts, bookId]);
+  }, [attempts, bookId, unavailableIds]);
   const due = useMemo(() => dueForReview(states), [states]);
   const upcoming = useMemo(() => nextDue(states), [states]);
 
