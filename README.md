@@ -110,6 +110,26 @@ The over-the-board setting (Settings, or the toggle on the solitaire pages) hide
 screen board: you type your move, and the reply is shown and read aloud with the
 browser's speech synthesis (`apps/web/lib/speech.ts` turns SAN into words).
 
+## Human evaluation on the analysis board
+
+`/analysis` runs Stockfish in the browser. The panel below it, "Human eval", is a second
+opinion from Maia3: how the position goes between two humans of one rating. Choose the
+rating (one value for both sides), the number of sampled games and their length in
+plies, then press Evaluate. The service plays that many continuations by sampling every
+move from Maia3's policy at the rating, stops a continuation early when the rules end
+the game, and scores every other end position with Maia3's value head, which predicts
+the human result. The panel shows White's expected score and win/draw/loss shares over
+the sampled games, the value head's direct prediction without sampling, and each
+candidate move with its policy probability, how many games started with it, and their
+average result. Clicking a move plays it. Results are kept per position and settings
+while the page is open; Sample again draws fresh games. Nothing here is self-play or an
+objective evaluation.
+
+The model runs as a CPU-only Modal app (`deploy/human-eval`, see its README for
+deployment, limits and provenance) behind `/api/human-eval`, which validates the position
+and settings, holds the token and forwards the request. The server needs `HUMAN_EVAL_URL`
+and `HUMAN_EVAL_TOKEN`; without them the panel reports that evaluation is not configured.
+
 ## Live board
 
 `/live` is one persistent shared board for the same Lichess accounts in

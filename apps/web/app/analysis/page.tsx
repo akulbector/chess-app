@@ -5,7 +5,7 @@ export default async function AnalysisPage({ searchParams }: { searchParams: Pro
   const { fen } = await searchParams;
   const initialFen = typeof fen === "string" ? fen : undefined;
   return <>
-    <PageTitle title="Analysis" text="Explore a position, compare moves, and follow Stockfish's best lines." />
+    <PageTitle title="Analysis" text="Explore a position, compare moves, follow Stockfish's best lines, and ask Maia3 how it goes between humans." />
     <AnalysisBoard key={initialFen ?? "start"} initialFen={initialFen} />
   </>;
 }

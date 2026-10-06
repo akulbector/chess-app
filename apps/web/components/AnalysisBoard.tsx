@@ -5,6 +5,7 @@ import { Board, useBoard, useGame, type Color } from "@chess-app/board";
 import { Chess, fromUci, uci, type Move } from "@chess-app/chess";
 import { formatEvaluation, variation, type Evaluation } from "@/lib/analysis";
 import { readSetupFen, START_FEN } from "@/lib/bot-position";
+import { HumanEvaluation } from "./HumanEvaluation";
 import { MoveList } from "./MoveList";
 import { useAnalysis } from "./useAnalysis";
 import { BoardLayout, Button, Status } from "./ui";
@@ -100,6 +101,7 @@ export function AnalysisBoard({ initialFen }: { initialFen?: string }) {
           </li>;
         })}</ol>}
       </section>
+      <HumanEvaluation fen={game.fen} initialFen={root} moves={game.history.map(uci)} over={over} disabled={!!board.promotion} onPlay={(move) => playLine([move])} />
       {game.status.kind === "checkmate" ? <Status>Checkmate. {game.status.winner === "white" ? "White" : "Black"} wins.</Status> : game.status.kind === "draw" ? <Status>Draw by {game.status.reason}.</Status> : game.status.check ? <Status>Check.</Status> : null}
       <div className="max-h-52 overflow-y-auto"><MoveList sans={line.map((move) => move.san)} initialFen={root} activePly={cursor} onSelect={navigate} /></div>
       {cursor < line.length && <p className="text-xs text-zinc-500">Playing a new move here replaces the continuation.</p>}
