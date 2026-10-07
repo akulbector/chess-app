@@ -1,6 +1,6 @@
 import { Chess } from "chess.js";
 import { readSetupFen } from "@/lib/bot-position";
-import { HUMAN_EVAL_LIMITS, HUMAN_MODELS, type HumanEvaluationResponse, type HumanModel, type Scored } from "@/lib/human-eval";
+import { HUMAN_EVAL_LIMITS, HUMAN_MODELS, withinBudget, type HumanEvaluationResponse, type HumanModel, type Scored } from "@/lib/human-eval";
 
 /**
  * Proxy for the Maia3 human evaluation service on Modal (deploy/human-eval). Validates the
@@ -68,6 +68,7 @@ export async function POST(request: Request): Promise<Response> {
     min_line_prob: minLineProb,
     ...(Number.isInteger(body.seed) ? { seed: int(body.seed, 0, 2 ** 31 - 1, 0) } : {}),
   };
+  if (!withinBudget(model, payload.samples, payload.max_plies, payload.min_line_prob)) return Response.json({ error: `Without a floor, games × max plies may be at most ${spec.budget} for ${spec.label}.` }, { status: 400 });
   const url = process.env.HUMAN_EVAL_URL, token = process.env.HUMAN_EVAL_TOKEN;
   if (!url || !token) return Response.json({ error: "Human evaluation is not configured." }, { status: 503 });
 

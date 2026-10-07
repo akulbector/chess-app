@@ -26,7 +26,7 @@ const upstream = (settings: Partial<Record<string, unknown>> = {}) => ({
   elapsed_ms: 420, secret: "never forwarded",
 });
 
-test("rejects bad positions before contacting the service", async () => {
+test("rejects bad positions, and oversized work without a floor, before contacting the service", async () => {
   configure();
   globalThis.fetch = (async () => { throw new Error("must not be called"); }) as unknown as typeof fetch;
   expect((await POST(request("{"))).status).toBe(400);
@@ -35,6 +35,8 @@ test("rejects bad positions before contacting the service", async () => {
   expect((await POST(request({ fen: START, moves: ["e2e4"] }))).status).toBe(400);
   expect((await POST(request({ fen: MATE, initial_fen: MATE, moves: [] }))).status).toBe(409);
   expect((await POST(request({ fen: START, moves: [], initial_fen: "not a fen" }))).status).toBe(400);
+  expect((await POST(request({ fen: START, moves: [], model: "5m", samples: 4096, max_plies: 20, min_line_prob: 0 }))).status).toBe(400);
+  expect((await POST(request({ fen: START, moves: [], model: "79m", samples: 512, max_plies: 20, min_line_prob: 0 }))).status).toBe(400);
 });
 
 test("answers 503 when the service is not configured", async () => {

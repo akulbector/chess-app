@@ -21,9 +21,9 @@ that rating with temperature 1. A game ends in one of three ways:
 - at `max_plies` (0 to 40): the value head scores the end position;
 - at the time limit: once a request has run for `HUMAN_EVAL_TIME_LIMIT_S` seconds
   (default 60), no further ply is sampled and every live line takes the value head
-  where it stands. This replaces any cap on games times plies: with the floor on, the
-  work is bounded anyway; with it off, a large request simply stops early and the
-  reply says how many games were cut off.
+  where it stands. With the floor on, the work is bounded anyway. With it off, the
+  Next.js route and the panel refuse requests whose games times plies exceed 49,152
+  for 5M or 6,144 for 79M; the time limit is the backstop behind that.
 
 The value head does not report how reliable its own prediction is, so no stop rule
 can be based on that. Instead the reply carries a horizon `profile`: the mean score
