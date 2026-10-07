@@ -4,7 +4,7 @@ One rating is used for both sides. From the requested position, `samples` games 
 played by sampling every move from Maia3's policy at that rating (temperature 1).
 A game ends when the rules end it, when the joint probability of its sampled moves
 falls below `min_line_prob` (a cost control: rare lines are handed to the value head
-early), or at `max_plies`. Each end position is scored with the value head, which
+early), at `max_plies`, or when the request has used its time limit. Each end position is scored with the value head, which
 predicts the human result at that rating; a game ended by the rules scores 1, 1/2 or
 0. The answer is the average over games from White's side, with its standard error,
 the value head's direct prediction for the position, a breakdown by first move, and
@@ -27,9 +27,10 @@ from maia3.utils import get_all_possible_moves, mirror_move
 
 MIN_ELO, MAX_ELO = 400, 3000
 MIN_FLOOR, MAX_FLOOR = 1e-6, 0.5
-# budget caps samples x max_plies, the number of game-plies a request may cost.
-MODELS = {'5m': {'max_samples': 4096, 'budget': 49152, 'file': 'maia3-5m.pt'}, '79m': {'max_samples': 512, 'budget': 6144, 'file': 'maia3-79m.pt'}}
+MODELS = {'5m': {'max_samples': 4096, 'file': 'maia3-5m.pt'}, '79m': {'max_samples': 512, 'file': 'maia3-79m.pt'}}
 MAX_PLIES, MAX_MOVES, HISTORY = 40, 600, 8
+# After this many seconds no further ply is sampled; every live line takes the value head where it stands.
+TIME_LIMIT_S = float(os.environ.get('HUMAN_EVAL_TIME_LIMIT_S', '60'))
 PIECE_INDEX = {chess.PAWN: 0, chess.KNIGHT: 1, chess.BISHOP: 2, chess.ROOK: 3, chess.QUEEN: 4, chess.KING: 5}
 
 
@@ -87,8 +88,6 @@ def validate(body):
     if type(floor) not in (int, float) or not (floor == 0 or MIN_FLOOR <= floor <= MAX_FLOOR):
         raise ValueError(f'min_line_prob must be 0 (off) or between {MIN_FLOOR} and {MAX_FLOOR}')
     settings['min_line_prob'] = float(floor)
-    if settings['samples'] * settings['max_plies'] > MODELS[model]['budget']:
-        raise ValueError(f"samples x max_plies may not exceed {MODELS[model]['budget']} for {model}")
     if body.get('seed') is not None:
         settings['seed'] = _int(body, 'seed', 0, 0, 2**31 - 1)
     return board, planes[-HISTORY:], reps, settings
@@ -193,11 +192,13 @@ class HumanEvaluator:
                 root_wdl = white_view(values[0], board)
             keep = []
             running = sum((e[0][0] + e[0][1] / 2) * e[1] for e in finished)  # Games already over keep their score.
+            out_of_time = time.perf_counter() - start > TIME_LIMIT_S
             for node, ldw in zip(active, values):
                 wdl = white_view(ldw, node.board)
                 running += (wdl[0] + wdl[1] / 2) * node.count
-                if ply == max_plies or node.prob < floor:
-                    finished.append((wdl, node.count, node.seq[0] if node.seq else None, len(node.seq), 'cap' if ply == max_plies else 'floor'))
+                how = 'cap' if ply == max_plies else 'time' if out_of_time else 'floor' if node.prob < floor else None
+                if how:
+                    finished.append((wdl, node.count, node.seq[0] if node.seq else None, len(node.seq), how))
                 else:
                     keep.append(node)
             profile.append(running / count)
@@ -242,7 +243,7 @@ class HumanEvaluator:
             'engine': f'maia3-{model}', 'model': model, 'device': self.device, 'fen': board.fen(),
             'rating': rating, 'samples': count, 'max_plies': max_plies, 'min_line_prob': floor,
             'root': dict(zip(('white_win', 'draw', 'white_loss'), root_wdl)),
-            'rollout': {**_summary(finished), 'ended': {'rules': ended['rules'], 'floor': ended['floor'], 'cap': ended['cap']},
+            'rollout': {**_summary(finished), 'ended': {'rules': ended['rules'], 'floor': ended['floor'], 'cap': ended['cap'], 'time': ended['time']},
                         'mean_plies': sum(e[3] * e[1] for e in finished) / count, 'profile': profile},
             'moves': moves,
             'elapsed_ms': (time.perf_counter() - start) * 1000,

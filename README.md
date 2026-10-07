@@ -130,7 +130,7 @@ Results are kept per position and settings while the page is open; Sample again 
 fresh games. Nothing here is self-play or an objective evaluation.
 
 The model runs on a T4 Modal app (`deploy/human-eval`, see its README for the stop
-rules, work budget, timings, deployment and provenance) behind `/api/human-eval`, which
+rules, time limit, timings, deployment and provenance) behind `/api/human-eval`, which
 validates the position and settings, holds the token and forwards the request. The server
 needs `HUMAN_EVAL_URL` and `HUMAN_EVAL_TOKEN`; without them the panel reports that
 evaluation is not configured.

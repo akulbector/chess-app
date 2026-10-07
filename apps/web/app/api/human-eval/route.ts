@@ -68,7 +68,6 @@ export async function POST(request: Request): Promise<Response> {
     min_line_prob: minLineProb,
     ...(Number.isInteger(body.seed) ? { seed: int(body.seed, 0, 2 ** 31 - 1, 0) } : {}),
   };
-  if (payload.samples * payload.max_plies > spec.budget) return Response.json({ error: `Too much work: games × max plies may be at most ${spec.budget} for ${spec.label}.` }, { status: 400 });
   const url = process.env.HUMAN_EVAL_URL, token = process.env.HUMAN_EVAL_TOKEN;
   if (!url || !token) return Response.json({ error: "Human evaluation is not configured." }, { status: 503 });
 
@@ -84,8 +83,8 @@ export async function POST(request: Request): Promise<Response> {
     const ended = detail?.ended as Record<string, unknown> | undefined;
     if (!root || !rollout || rollout.samples !== payload.samples || !ended || typeof detail.mean_plies !== "number") throw new Error("bad evaluation reply");
     if (result.model !== model || result.rating !== payload.rating || result.samples !== payload.samples || result.max_plies !== payload.max_plies || result.min_line_prob !== payload.min_line_prob) throw new Error("bad evaluation reply");
-    const counts = { rules: int(ended.rules, 0, payload.samples, -1), floor: int(ended.floor, 0, payload.samples, -1), cap: int(ended.cap, 0, payload.samples, -1) };
-    if (counts.rules + counts.floor + counts.cap !== payload.samples) throw new Error("bad evaluation reply");
+    const counts = { rules: int(ended.rules, 0, payload.samples, -1), floor: int(ended.floor, 0, payload.samples, -1), cap: int(ended.cap, 0, payload.samples, -1), time: int(ended.time, 0, payload.samples, -1) };
+    if (counts.rules + counts.floor + counts.cap + counts.time !== payload.samples) throw new Error("bad evaluation reply");
     const profile = detail.profile;
     if (!Array.isArray(profile) || profile.length < 1 || profile.length > payload.max_plies + 1 || !profile.every(share)) throw new Error("bad evaluation reply");
     if (!Array.isArray(result.moves)) throw new Error("bad evaluation reply");

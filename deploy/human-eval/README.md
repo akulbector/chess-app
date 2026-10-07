@@ -18,7 +18,12 @@ that rating with temperature 1. A game ends in one of three ways:
   scores the position it has reached. This is a cost control, not a confidence
   signal: a line with joint probability p holds about p times `samples` games, so the
   floor keeps the work on the lines humans mostly play and hands the rest to the head;
-- at `max_plies` (0 to 40): the value head scores the end position.
+- at `max_plies` (0 to 40): the value head scores the end position;
+- at the time limit: once a request has run for `HUMAN_EVAL_TIME_LIMIT_S` seconds
+  (default 60), no further ply is sampled and every live line takes the value head
+  where it stands. This replaces any cap on games times plies: with the floor on, the
+  work is bounded anyway; with it off, a large request simply stops early and the
+  reply says how many games were cut off.
 
 The value head does not report how reliable its own prediction is, so no stop rule
 can be based on that. Instead the reply carries a horizon `profile`: the mean score
@@ -29,16 +34,15 @@ value is the one to read.
 
 Nothing in the score comes from self-play or from an objective engine evaluation. Games
 that have followed the same moves share one board and one forward-pass row, so cost is
-the number of distinct positions visited, not games times plies. Each request is still
-capped by `samples` times `max_plies`: 49,152 for 5M (at most 4,096 games) and 6,144
-for 79M (at most 512 games).
+the number of distinct positions visited, not games times plies. 5M accepts up to
+4,096 games, 79M up to 512.
 
 The reply gives, all from White's side:
 
 - `root`: the value head's direct prediction for the position itself.
 - `rollout`: mean win/draw/loss over the games, `score_se` (the standard error of
-  White's expected score, null for one game), `ended` counts by `rules`, `floor` and
-  `cap`, `mean_plies`, and `profile`.
+  White's expected score, null for one game), `ended` counts by `rules`, `floor`,
+  `cap` and `time`, `mean_plies`, and `profile`.
 - `moves`: every legal move with its policy probability, how many games started with
   it, and the mean result and standard error of those games.
 

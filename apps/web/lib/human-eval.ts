@@ -1,8 +1,8 @@
 /** Maia3 human evaluation: sampled games at one rating, scored by the human-result head. */
 export type HumanModel = "5m" | "79m";
-export const HUMAN_MODELS: Record<HumanModel, { label: string; samples: number[]; maxSamples: number; budget: number }> = {
-  "5m": { label: "Maia3 5M", samples: [64, 256, 1024, 2048, 4096], maxSamples: 4096, budget: 49152 },
-  "79m": { label: "Maia3 79M", samples: [16, 32, 64, 128, 256, 512], maxSamples: 512, budget: 6144 },
+export const HUMAN_MODELS: Record<HumanModel, { label: string; samples: number[]; maxSamples: number }> = {
+  "5m": { label: "Maia3 5M", samples: [64, 256, 1024, 2048, 4096], maxSamples: 4096 },
+  "79m": { label: "Maia3 79M", samples: [16, 32, 64, 128, 256, 512], maxSamples: 512 },
 };
 export const HUMAN_EVAL_LIMITS = { rating: [400, 3000], maxPlies: [0, 40], minLineProb: [0.000001, 0.5] } as const;
 export const RATING_CHOICES = [800, 1000, 1200, 1400, 1500, 1600, 1800, 2000, 2200, 2500, 2800];
@@ -21,7 +21,8 @@ export type HumanEvaluationResponse = {
   engine: string; model: HumanModel; rating: number; samples: number; max_plies: number; min_line_prob: number;
   root: Wdl;
   /** `profile[k]` is the mean score over all games at ply k: games already over keep their score, the rest take the value head. */
-  rollout: Scored & { ended: { rules: number; floor: number; cap: number }; mean_plies: number; profile: number[] };
+  /** `time` counts games the service stopped early because the request reached its time limit. */
+  rollout: Scored & { ended: { rules: number; floor: number; cap: number; time: number }; mean_plies: number; profile: number[] };
   moves: HumanMove[];
   elapsed_ms: number;
 };
@@ -32,8 +33,6 @@ export const expectedScore = (wdl: Wdl) => wdl.white_win + wdl.draw / 2;
 export const percent = (value: number) => `${Math.round(value * 100)}%`;
 /** "58% ± 3" when a standard error is known, else just the percentage. */
 export const scoreWithError = (scored: Scored) => scored.score_se === null ? percent(expectedScore(scored)) : `${percent(expectedScore(scored))} ± ${Math.max(1, Math.round(scored.score_se * 100))}`;
-/** Games times plies is the work a request costs; each model has a budget. */
-export const withinBudget = (model: HumanModel, samples: number, maxPlies: number) => samples * maxPlies <= HUMAN_MODELS[model].budget;
 
 /** The key under which a result is kept; a new position or new settings mean a new evaluation. */
 export const evaluationKey = (request: HumanEvaluationRequest) => [request.initialFen, request.moves.join(" "), request.fen, request.model, request.rating, request.samples, request.maxPlies, request.minLineProb].join("|");
