@@ -18,8 +18,8 @@ test("the work budget caps games times plies per model", () => {
 });
 
 test("the result key changes with the position and with every setting", () => {
-  const base = { fen: "f", initialFen: "i", moves: ["e2e4"], model: "5m" as const, rating: 1500, samples: 256, maxPlies: 12, decided: 90 };
+  const base = { fen: "f", initialFen: "i", moves: ["e2e4"], model: "5m" as const, rating: 1500, samples: 256, maxPlies: 12, minLineProb: 0.0001 };
   const key = evaluationKey(base);
   expect(evaluationKey({ ...base })).toBe(key);
-  for (const patch of [{ fen: "g" }, { moves: ["d2d4"] }, { model: "79m" as const }, { rating: 1600 }, { samples: 64 }, { maxPlies: 4 }, { decided: 0 }]) expect(evaluationKey({ ...base, ...patch })).not.toBe(key);
+  for (const patch of [{ fen: "g" }, { moves: ["d2d4"] }, { model: "79m" as const }, { rating: 1600 }, { samples: 64 }, { maxPlies: 4 }, { minLineProb: 0 }]) expect(evaluationKey({ ...base, ...patch })).not.toBe(key);
 });

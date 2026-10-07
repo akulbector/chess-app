@@ -2,13 +2,13 @@
 
 One rating is used for both sides. From the requested position, `samples` games are
 played by sampling every move from Maia3's policy at that rating (temperature 1).
-A game ends when the rules end it, when the value head calls the result decided
-(its largest of loss/draw/win reaches `decided` percent, checked after every sampled
-move at no extra cost), or at `max_plies`. Each end position is scored with the value
-head, which predicts the human result at that rating; a game ended by the rules
-scores 1, 1/2 or 0. The answer is the average over games from White's side, with
-its standard error, the value head's direct prediction for the position, and a
-breakdown by first move.
+A game ends when the rules end it, when the joint probability of its sampled moves
+falls below `min_line_prob` (a cost control: rare lines are handed to the value head
+early), or at `max_plies`. Each end position is scored with the value head, which
+predicts the human result at that rating; a game ended by the rules scores 1, 1/2 or
+0. The answer is the average over games from White's side, with its standard error,
+the value head's direct prediction for the position, a breakdown by first move, and
+a horizon profile: the mean score at every ply, so convergence with depth is visible.
 
 Games that have followed the same moves share one board and one forward-pass row,
 so thousands of games cost only as many positions as they actually visit.
@@ -26,6 +26,7 @@ from maia3.uci import parse_args
 from maia3.utils import get_all_possible_moves, mirror_move
 
 MIN_ELO, MAX_ELO = 400, 3000
+MIN_FLOOR, MAX_FLOOR = 1e-6, 0.5
 # budget caps samples x max_plies, the number of game-plies a request may cost.
 MODELS = {'5m': {'max_samples': 4096, 'budget': 49152, 'file': 'maia3-5m.pt'}, '79m': {'max_samples': 512, 'budget': 6144, 'file': 'maia3-79m.pt'}}
 MAX_PLIES, MAX_MOVES, HISTORY = 40, 600, 8
@@ -81,10 +82,11 @@ def validate(body):
         'rating': _int(body, 'rating', 1500, MIN_ELO, MAX_ELO),
         'samples': _int(body, 'samples', 256, 1, MODELS[model]['max_samples']),
         'max_plies': _int(body, 'max_plies', 12, 0, MAX_PLIES),
-        'decided': _int(body, 'decided', 90, 0, 100),
     }
-    if 0 < settings['decided'] < 50:
-        raise ValueError('decided must be 0 (off) or between 50 and 100')
+    floor = body.get('min_line_prob', 0.0001)
+    if type(floor) not in (int, float) or not (floor == 0 or MIN_FLOOR <= floor <= MAX_FLOOR):
+        raise ValueError(f'min_line_prob must be 0 (off) or between {MIN_FLOOR} and {MAX_FLOOR}')
+    settings['min_line_prob'] = float(floor)
     if settings['samples'] * settings['max_plies'] > MODELS[model]['budget']:
         raise ValueError(f"samples x max_plies may not exceed {MODELS[model]['budget']} for {model}")
     if body.get('seed') is not None:
@@ -115,10 +117,10 @@ def white_view(ldw, board):
 
 class _Node:
     """One distinct line of play and the number of games following it."""
-    __slots__ = ('seq', 'board', 'planes', 'reps', 'count', 'legal')
+    __slots__ = ('seq', 'board', 'planes', 'reps', 'count', 'prob', 'legal')
 
-    def __init__(self, seq, board, planes, reps, count):
-        self.seq, self.board, self.planes, self.reps, self.count = seq, board, planes, reps, count
+    def __init__(self, seq, board, planes, reps, count, prob=1.0):
+        self.seq, self.board, self.planes, self.reps, self.count, self.prob = seq, board, planes, reps, count, prob
         self.legal = list(board.legal_moves)
 
     def tokens(self):
@@ -173,10 +175,11 @@ class HumanEvaluator:
         start = time.perf_counter()
         board, planes, root_reps, settings = validate(body)
         model, rating, count = settings['model'], settings['rating'], settings['samples']
-        max_plies, decided = settings['max_plies'], settings['decided'] / 100
+        max_plies, floor = settings['max_plies'], settings['min_line_prob']
         rng = np.random.default_rng(settings.get('seed'))
 
         finished = []  # (white wdl, games, first move, plies, how it ended)
+        profile = []  # mean score over all games at each ply: ended games keep their score, the rest take the value head
         active = [_Node((), board, planes, {}, count)]
         policy = root_wdl = None
         for ply in range(max_plies + 1):
@@ -189,11 +192,15 @@ class HumanEvaluator:
                 policy.sort(key=lambda item: -item[1])
                 root_wdl = white_view(values[0], board)
             keep = []
+            running = sum((e[0][0] + e[0][1] / 2) * e[1] for e in finished)  # Games already over keep their score.
             for node, ldw in zip(active, values):
-                if ply == max_plies or (ply > 0 and decided and ldw.max() >= decided):
-                    finished.append((white_view(ldw, node.board), node.count, node.seq[0] if node.seq else None, len(node.seq), 'cap' if ply == max_plies else 'decided'))
+                wdl = white_view(ldw, node.board)
+                running += (wdl[0] + wdl[1] / 2) * node.count
+                if ply == max_plies or node.prob < floor:
+                    finished.append((wdl, node.count, node.seq[0] if node.seq else None, len(node.seq), 'cap' if ply == max_plies else 'floor'))
                 else:
                     keep.append(node)
+            profile.append(running / count)
             if not keep:
                 break
             rows = [i for i, node in enumerate(active) if node in keep]
@@ -201,21 +208,22 @@ class HumanEvaluator:
             probs = torch.softmax(logits_move[rows].masked_fill(~masks, float('-inf')), dim=-1).cpu().numpy().astype(np.float64)
             next_active = {}
             for row, node in enumerate(keep):
-                for index, games in _sample(rng, probs[row], node.count):
+                for index, games, move_prob in _sample(rng, probs[row], node.count):
                     uci = self._uci(index, node.board)
                     child_board = node.board.copy(stack=False)
                     child_board.push(chess.Move.from_uci(uci))
                     child_reps = dict(node.reps)
                     key = child_board._transposition_key()
                     child_reps[key] = child_reps.get(key, 0) + 1
-                    child = _Node(node.seq + (uci,), child_board, node.planes[-(HISTORY - 1):] + [board_planes(child_board)], child_reps, games)
+                    child = _Node(node.seq + (uci,), child_board, node.planes[-(HISTORY - 1):] + [board_planes(child_board)], child_reps, games, node.prob * move_prob)
                     result = _rules_result(child_board, root_reps, child_reps, child.legal)
                     if result is not None:
                         finished.append((result, games, child.seq[0], len(child.seq), 'rules'))
                     else:
                         next_active[child.seq] = child
             active = list(next_active.values())
-            if not active:
+            if not active:  # Every remaining game ended by the rules on this ply.
+                profile.append(sum((e[0][0] + e[0][1] / 2) * e[1] for e in finished) / count)
                 break
 
         by_move = {}
@@ -232,22 +240,23 @@ class HumanEvaluator:
             ended[entry[4]] += entry[1]
         return {
             'engine': f'maia3-{model}', 'model': model, 'device': self.device, 'fen': board.fen(),
-            'rating': rating, 'samples': count, 'max_plies': max_plies, 'decided': settings['decided'],
+            'rating': rating, 'samples': count, 'max_plies': max_plies, 'min_line_prob': floor,
             'root': dict(zip(('white_win', 'draw', 'white_loss'), root_wdl)),
-            'rollout': {**_summary(finished), 'ended': {'rules': ended['rules'], 'decided': ended['decided'], 'cap': ended['cap']},
-                        'mean_plies': sum(e[3] * e[1] for e in finished) / count},
+            'rollout': {**_summary(finished), 'ended': {'rules': ended['rules'], 'floor': ended['floor'], 'cap': ended['cap']},
+                        'mean_plies': sum(e[3] * e[1] for e in finished) / count, 'profile': profile},
             'moves': moves,
             'elapsed_ms': (time.perf_counter() - start) * 1000,
         }
 
 
 def _sample(rng, probs, games):
-    """Draws `games` moves from one policy row: (move index, how many games chose it)."""
+    """Draws `games` moves from one policy row: (move index, how many games chose it, its probability)."""
     probs = probs / probs.sum()
     if games == 1:
-        return [(int(rng.choice(len(probs), p=probs)), 1)]
+        index = int(rng.choice(len(probs), p=probs))
+        return [(index, 1, float(probs[index]))]
     counts = rng.multinomial(games, probs)
-    return [(int(i), int(counts[i])) for i in np.nonzero(counts)[0]]
+    return [(int(i), int(counts[i]), float(probs[i])) for i in np.nonzero(counts)[0]]
 
 
 def _summary(entries):

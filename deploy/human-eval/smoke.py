@@ -23,19 +23,23 @@ def show(tag, r):
     ro = r['rollout']
     print(f"{tag}: score {ro['white_win'] + ro['draw'] / 2:.3f} ± {ro['score_se'] if ro['score_se'] is None else round(ro['score_se'], 3)}"
           f" root {r['root']['white_win'] + r['root']['draw'] / 2:.3f} ended {ro['ended']} plies {ro['mean_plies']:.1f} {r['elapsed_ms']:.0f} ms")
+    print('    profile', [round(x, 3) for x in ro['profile']])
+    assert abs(ro['profile'][-1] - (ro['white_win'] + ro['draw'] / 2)) < 1e-9, 'profile end must equal the final score'
+    assert abs(ro['profile'][0] - (r['root']['white_win'] + r['root']['draw'] / 2)) < 1e-9, 'profile start must equal the root value'
     print('   ', [(m['move'], round(m['probability'], 3), m['samples'], None if m.get('score_se') is None else round(m['white_win'] + m['draw'] / 2, 2)) for m in r['moves'][:4]])
 
 scholar = ['e2e4', 'e7e5', 'd1h5', 'b8c6', 'f1c4', 'g8f6']
 r1 = ev.evaluate({'moves': scholar, 'model': '5m', 'rating': 1200, 'samples': 256, 'max_plies': 12, 'seed': 1}); show('scholar 1200 5m', r1)
 r2 = ev.evaluate({'moves': scholar, 'model': '5m', 'rating': 1200, 'samples': 256, 'max_plies': 12, 'seed': 1}); assert r1['rollout'] == r2['rollout'], 'seed not reproducible'
 show('scholar 2500 79m', ev.evaluate({'moves': scholar, 'model': '79m', 'rating': 2500, 'samples': 64, 'max_plies': 12, 'seed': 1}))
-show('start 1500 5m decided off', ev.evaluate({'moves': [], 'model': '5m', 'rating': 1500, 'samples': 256, 'max_plies': 8, 'decided': 0, 'seed': 2}))
+show('start 1500 5m floor off', ev.evaluate({'moves': [], 'model': '5m', 'rating': 1500, 'samples': 256, 'max_plies': 8, 'min_line_prob': 0, 'seed': 2}))
+show('start 1500 5m floor 1e-2', ev.evaluate({'moves': [], 'model': '5m', 'rating': 1500, 'samples': 1024, 'max_plies': 12, 'min_line_prob': 0.01, 'seed': 2}))
 show('KRK black to move', ev.evaluate({'initial_fen': '8/8/8/4k3/8/8/4K3/4R3 b - - 0 1', 'moves': [], 'model': '5m', 'rating': 1500, 'samples': 128, 'max_plies': 20, 'seed': 3}))
 show('max_plies 0', ev.evaluate({'moves': [], 'model': '5m', 'samples': 16, 'max_plies': 0}))
-for model, samples, plies in (('5m', 4096, 12), ('5m', 4096, 40), ('5m', 1024, 20), ('79m', 512, 12), ('79m', 128, 20)):
+for model, samples, plies in (('5m', 4096, 12), ('5m', 1024, 40), ('79m', 512, 12), ('79m', 128, 40)):
     r = ev.evaluate({'moves': [], 'model': model, 'rating': 1500, 'samples': samples, 'max_plies': plies})
     show(f'timing {model} {samples}x{plies}', r)
-for bad in ({'moves': [], 'model': '23m'}, {'moves': [], 'samples': 4097}, {'moves': [], 'model': '79m', 'samples': 513}, {'moves': [], 'decided': 30}, {'moves': [], 'max_plies': 41},
+for bad in ({'moves': [], 'model': '23m'}, {'moves': [], 'samples': 4097}, {'moves': [], 'model': '79m', 'samples': 513}, {'moves': [], 'min_line_prob': 0.6}, {'moves': [], 'min_line_prob': '0.1'}, {'moves': [], 'max_plies': 41},
             {'initial_fen': 'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3', 'moves': []}):
     try:
         ev.evaluate(bad); print('NOT REJECTED', bad)

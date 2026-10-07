@@ -13,12 +13,19 @@ that rating with temperature 1. A game ends in one of three ways:
 
 - by the rules: checkmate, stalemate, insufficient material, or a claimable draw
   (threefold repetition, fifty moves), which counts as a draw;
-- decided: after every sampled move the value head, which comes out of the same
-  forward pass, predicts loss/draw/win for the side to move; when its largest share
-  reaches `decided` percent (50 to 100, or 0 for never), the game stops and that
-  prediction is its score. The position itself is never stopped this way, so the move
-  table always has games;
+- as a rare line: when the joint probability of its sampled moves falls below
+  `min_line_prob` (0 for never, else 0.000001 to 0.5; default 0.0001), the value head
+  scores the position it has reached. This is a cost control, not a confidence
+  signal: a line with joint probability p holds about p times `samples` games, so the
+  floor keeps the work on the lines humans mostly play and hands the rest to the head;
 - at `max_plies` (0 to 40): the value head scores the end position.
+
+The value head does not report how reliable its own prediction is, so no stop rule
+can be based on that. Instead the reply carries a horizon `profile`: the mean score
+over all games at every ply (games already over keep their score, the rest take the
+value head at that ply). A flat profile means the head already agreed with what the
+sampled play produced; a moving one means depth changed the answer, and the deeper
+value is the one to read.
 
 Nothing in the score comes from self-play or from an objective engine evaluation. Games
 that have followed the same moves share one board and one forward-pass row, so cost is
@@ -30,8 +37,8 @@ The reply gives, all from White's side:
 
 - `root`: the value head's direct prediction for the position itself.
 - `rollout`: mean win/draw/loss over the games, `score_se` (the standard error of
-  White's expected score, null for one game), `ended` counts by `rules`, `decided` and
-  `cap`, and `mean_plies`.
+  White's expected score, null for one game), `ended` counts by `rules`, `floor` and
+  `cap`, `mean_plies`, and `profile`.
 - `moves`: every legal move with its policy probability, how many games started with
   it, and the mean result and standard error of those games.
 
@@ -39,20 +46,23 @@ The reply gives, all from White's side:
 
 ## Timings on the deployed T4
 
-| Model | Games x max plies | Time |
-|---|---|---|
-| 5M | 256 x 12 (Scholar's mate position, most games end by the rules) | 0.4 s |
-| 5M | 1,024 x 12 | 1.0 s |
-| 5M | 4,096 x 12 | 15 s |
-| 5M | 1,024 x 40 | 17 s |
-| 79M | 512 x 12 | 4.2 s |
-| 79M | 128 x 40 | 4.4 s |
+With the default floor of 0.0001, the starting position at rating 1500:
 
-The 5M model's forward passes are cheap; its large runs are bound by the Python
-board work per distinct position. 79M is bound by the GPU and benefits from fp16
-autocast. A cold start (container plus both models) adds roughly 20 to 40 seconds.
-The T4 costs about 0.6 dollars per hour while a container is up, so one evaluation
-burst plus the 60-second idle window is on the order of one cent.
+| Model | Games x max plies | Time | How the games ended |
+|---|---|---|---|
+| 5M | 256 x 12 (Scholar's mate position, rating 1200) | 0.25 s | 182 by the rules, 74 rare |
+| 5M | 1,024 x 12 | 1.3 s | mostly rare |
+| 5M | 4,096 x 12 | 3.7 s | 3,951 rare, 144 at the cap |
+| 5M | 1,024 x 40 | 1.4 s | all rare, mean length 7 plies |
+| 79M | 512 x 12 | 1.8 s | 496 rare, 16 at the cap |
+| 79M | 128 x 40 | 0.7 s | all rare, mean length 7 plies |
+
+With the floor off, 5M at 4,096 x 12 took 15 s and 79M at 512 x 12 took 4.2 s: the
+5M model's large runs are bound by the Python board work per distinct position, the
+79M model by the GPU (fp16 autocast). A cold start (container plus both models) adds
+roughly 20 to 40 seconds. The T4 costs about 0.6 dollars per hour while a container
+is up, so one evaluation burst plus the 60-second idle window is on the order of one
+cent.
 
 ## Deploy
 

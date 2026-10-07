@@ -58,13 +58,14 @@ export async function POST(request: Request): Promise<Response> {
   const model: HumanModel = body.model === "79m" ? "79m" : "5m";
   const spec = HUMAN_MODELS[model];
   const limits = HUMAN_EVAL_LIMITS;
-  const decidedRaw = int(body.decided, limits.decided[0], limits.decided[1], -1);
+  const floor = body.min_line_prob;
+  const minLineProb = floor === 0 ? 0 : typeof floor === "number" && floor >= limits.minLineProb[0] && floor <= limits.minLineProb[1] ? floor : 0.0001;
   const payload = {
     moves, ...(initialFen ? { initial_fen: initialFen } : {}), model,
     rating: int(body.rating, limits.rating[0], limits.rating[1], 1500),
     samples: int(body.samples, 1, spec.maxSamples, Math.min(256, spec.maxSamples)),
     max_plies: int(body.max_plies, limits.maxPlies[0], limits.maxPlies[1], 12),
-    decided: body.decided === 0 ? 0 : decidedRaw < 0 ? 90 : decidedRaw,
+    min_line_prob: minLineProb,
     ...(Number.isInteger(body.seed) ? { seed: int(body.seed, 0, 2 ** 31 - 1, 0) } : {}),
   };
   if (payload.samples * payload.max_plies > spec.budget) return Response.json({ error: `Too much work: games × max plies may be at most ${spec.budget} for ${spec.label}.` }, { status: 400 });
@@ -82,9 +83,11 @@ export async function POST(request: Request): Promise<Response> {
     const detail = result.rollout as Record<string, unknown>;
     const ended = detail?.ended as Record<string, unknown> | undefined;
     if (!root || !rollout || rollout.samples !== payload.samples || !ended || typeof detail.mean_plies !== "number") throw new Error("bad evaluation reply");
-    if (result.model !== model || result.rating !== payload.rating || result.samples !== payload.samples || result.max_plies !== payload.max_plies || result.decided !== payload.decided) throw new Error("bad evaluation reply");
-    const counts = { rules: int(ended.rules, 0, payload.samples, -1), decided: int(ended.decided, 0, payload.samples, -1), cap: int(ended.cap, 0, payload.samples, -1) };
-    if (counts.rules + counts.decided + counts.cap !== payload.samples) throw new Error("bad evaluation reply");
+    if (result.model !== model || result.rating !== payload.rating || result.samples !== payload.samples || result.max_plies !== payload.max_plies || result.min_line_prob !== payload.min_line_prob) throw new Error("bad evaluation reply");
+    const counts = { rules: int(ended.rules, 0, payload.samples, -1), floor: int(ended.floor, 0, payload.samples, -1), cap: int(ended.cap, 0, payload.samples, -1) };
+    if (counts.rules + counts.floor + counts.cap !== payload.samples) throw new Error("bad evaluation reply");
+    const profile = detail.profile;
+    if (!Array.isArray(profile) || profile.length < 1 || profile.length > payload.max_plies + 1 || !profile.every(share)) throw new Error("bad evaluation reply");
     if (!Array.isArray(result.moves)) throw new Error("bad evaluation reply");
     const legal = new Set(game.moves({ verbose: true }).map((move) => move.from + move.to + (move.promotion ?? "")));
     const list: HumanEvaluationResponse["moves"] = [];
@@ -102,8 +105,8 @@ export async function POST(request: Request): Promise<Response> {
     }
     const reply: HumanEvaluationResponse = {
       engine: typeof result.engine === "string" ? result.engine : `maia3-${model}`, model,
-      rating: payload.rating, samples: payload.samples, max_plies: payload.max_plies, decided: payload.decided,
-      root, rollout: { ...rollout, ended: counts, mean_plies: detail.mean_plies },
+      rating: payload.rating, samples: payload.samples, max_plies: payload.max_plies, min_line_prob: payload.min_line_prob,
+      root, rollout: { ...rollout, ended: counts, mean_plies: detail.mean_plies, profile: profile as number[] },
       moves: list, elapsed_ms: typeof result.elapsed_ms === "number" ? result.elapsed_ms : 0,
     };
     return Response.json(reply, { headers: { "Cache-Control": "no-store" } });

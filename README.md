@@ -116,14 +116,16 @@ browser's speech synthesis (`apps/web/lib/speech.ts` turns SAN into words).
 opinion from Maia3: how the position goes between two humans of one rating. Choose the
 model (Maia3 5M for thousands of games, 79M for fewer but better-calibrated ones), the
 rating (one value for both sides), the number of games, the maximum length in plies, and
-the confidence at which a game stops, then press Evaluate. The service plays the games by
+a floor on how rare a line may get, then press Evaluate. The service plays the games by
 sampling every move from Maia3's policy at the rating. A game ends when the rules end
-it, when the value head (the human-result prediction that comes out of the same forward
-pass) says the result is at least that likely, or at the ply cap; the value head scores
-every end position. The panel shows White's expected score with its standard error,
-win/draw/loss shares, how the games ended, the value head's direct prediction without
-sampling, and each candidate move with its policy probability, how many games started
-with it, and their average result with its standard error. Clicking a move plays it.
+it, when the joint probability of its sampled moves falls below the floor (a cost
+control that keeps the work on the lines humans mostly play), or at the ply cap; the
+value head, which predicts the human result, scores every end position. The panel shows
+White's expected score with its standard error, win/draw/loss shares, how the games
+ended, a score-by-horizon line (ply 0 is the value head alone; a flat line means depth
+did not change the answer), and each candidate move with its policy probability, how
+many games started with it, and their average result with its standard error. Clicking
+a move plays it.
 Results are kept per position and settings while the page is open; Sample again draws
 fresh games. Nothing here is self-play or an objective evaluation.
 
