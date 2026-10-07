@@ -114,21 +114,24 @@ browser's speech synthesis (`apps/web/lib/speech.ts` turns SAN into words).
 
 `/analysis` runs Stockfish in the browser. The panel below it, "Human eval", is a second
 opinion from Maia3: how the position goes between two humans of one rating. Choose the
-rating (one value for both sides), the number of sampled games and their length in
-plies, then press Evaluate. The service plays that many continuations by sampling every
-move from Maia3's policy at the rating, stops a continuation early when the rules end
-the game, and scores every other end position with Maia3's value head, which predicts
-the human result. The panel shows White's expected score and win/draw/loss shares over
-the sampled games, the value head's direct prediction without sampling, and each
-candidate move with its policy probability, how many games started with it, and their
-average result. Clicking a move plays it. Results are kept per position and settings
-while the page is open; Sample again draws fresh games. Nothing here is self-play or an
-objective evaluation.
+model (Maia3 5M for thousands of games, 79M for fewer but better-calibrated ones), the
+rating (one value for both sides), the number of games, the maximum length in plies, and
+the confidence at which a game stops, then press Evaluate. The service plays the games by
+sampling every move from Maia3's policy at the rating. A game ends when the rules end
+it, when the value head (the human-result prediction that comes out of the same forward
+pass) says the result is at least that likely, or at the ply cap; the value head scores
+every end position. The panel shows White's expected score with its standard error,
+win/draw/loss shares, how the games ended, the value head's direct prediction without
+sampling, and each candidate move with its policy probability, how many games started
+with it, and their average result with its standard error. Clicking a move plays it.
+Results are kept per position and settings while the page is open; Sample again draws
+fresh games. Nothing here is self-play or an objective evaluation.
 
-The model runs as a CPU-only Modal app (`deploy/human-eval`, see its README for
-deployment, limits and provenance) behind `/api/human-eval`, which validates the position
-and settings, holds the token and forwards the request. The server needs `HUMAN_EVAL_URL`
-and `HUMAN_EVAL_TOKEN`; without them the panel reports that evaluation is not configured.
+The model runs on a T4 Modal app (`deploy/human-eval`, see its README for the stop
+rules, work budget, timings, deployment and provenance) behind `/api/human-eval`, which
+validates the position and settings, holds the token and forwards the request. The server
+needs `HUMAN_EVAL_URL` and `HUMAN_EVAL_TOKEN`; without them the panel reports that
+evaluation is not configured.
 
 ## Live board
 

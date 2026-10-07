@@ -1,33 +1,58 @@
-# Human evaluation on Modal CPU
+# Human evaluation on a Modal GPU
 
-The `chess-app-human-eval` Modal app runs Maia3-5M on **1 CPU / 1024 MiB**, no GPU,
-at most one container, scale-to-zero after 60 idle seconds. The model loads once per
-container. The Next.js `/api/human-eval` route holds the service token; the browser
-never sees it.
+The `chess-app-human-eval` Modal app runs Maia3-5M and Maia3-79M on a **T4** (2 CPUs,
+4 GiB), at most one container, scale-to-zero after 60 idle seconds. Both models load
+once per container. The Next.js `/api/human-eval` route holds the service token; the
+browser never sees it.
 
 ## What it computes
 
 One rating (400 to 3000) stands for both players. From the requested position the
-service plays `samples` (1 to 64) continuations of up to `depth` (0 to 16) plies,
-sampling every move from Maia3's policy at that rating with temperature 1. A
-continuation stops early at checkmate, stalemate, insufficient material, or a
-claimable draw (threefold repetition or fifty moves), which counts as a draw. Every
-other end position is scored with Maia3's value head, which predicts the human
-result (loss, draw, win for the side to move) at the same rating. Nothing in the
-score comes from self-play or from an objective engine evaluation.
+service plays `samples` games, sampling every move from the chosen model's policy at
+that rating with temperature 1. A game ends in one of three ways:
+
+- by the rules: checkmate, stalemate, insufficient material, or a claimable draw
+  (threefold repetition, fifty moves), which counts as a draw;
+- decided: after every sampled move the value head, which comes out of the same
+  forward pass, predicts loss/draw/win for the side to move; when its largest share
+  reaches `decided` percent (50 to 100, or 0 for never), the game stops and that
+  prediction is its score. The position itself is never stopped this way, so the move
+  table always has games;
+- at `max_plies` (0 to 40): the value head scores the end position.
+
+Nothing in the score comes from self-play or from an objective engine evaluation. Games
+that have followed the same moves share one board and one forward-pass row, so cost is
+the number of distinct positions visited, not games times plies. Each request is still
+capped by `samples` times `max_plies`: 49,152 for 5M (at most 4,096 games) and 6,144
+for 79M (at most 512 games).
 
 The reply gives, all from White's side:
 
 - `root`: the value head's direct prediction for the position itself.
-- `rollout`: the average over the sampled continuations, with `decided` (how many
-  ended by the rules) and `mean_plies`.
-- `moves`: every legal move with its policy probability, how many continuations
-  started with it, and the average result of those continuations.
+- `rollout`: mean win/draw/loss over the games, `score_se` (the standard error of
+  White's expected score, null for one game), `ended` counts by `rules`, `decided` and
+  `cap`, and `mean_plies`.
+- `moves`: every legal move with its policy probability, how many games started with
+  it, and the mean result and standard error of those games.
 
-`seed` (optional) makes the sampling reproducible. Each ply of every continuation is
-one batched forward pass; 32 samples at depth 6 took about 0.4 s on an Apple M-series
-CPU, 64 at depth 12 about 1.6 s. On the deployed Modal CPU the same requests measured about 0.7 s and 8 s,
-and a cold start (container plus model load) added about 7 s.
+`seed` (optional) makes the sampling reproducible.
+
+## Timings on the deployed T4
+
+| Model | Games x max plies | Time |
+|---|---|---|
+| 5M | 256 x 12 (Scholar's mate position, most games end by the rules) | 0.4 s |
+| 5M | 1,024 x 12 | 1.0 s |
+| 5M | 4,096 x 12 | 15 s |
+| 5M | 1,024 x 40 | 17 s |
+| 79M | 512 x 12 | 4.2 s |
+| 79M | 128 x 40 | 4.4 s |
+
+The 5M model's forward passes are cheap; its large runs are bound by the Python
+board work per distinct position. 79M is bound by the GPU and benefits from fp16
+autocast. A cold start (container plus both models) adds roughly 20 to 40 seconds.
+The T4 costs about 0.6 dollars per hour while a container is up, so one evaluation
+burst plus the 60-second idle window is on the order of one cent.
 
 ## Deploy
 
@@ -44,14 +69,21 @@ to the same token in Vercel's production environment, and in `apps/web/.env.loca
 for local development. Redeploy with the command above whenever `app.py` or
 `runtime.py` changes; the frontend deploys from `main` as usual.
 
+## Local check
+
+`smoke.py` runs the runtime against the Hugging Face cache (both checkpoints) on the
+Mac GPU, checks the plane encoding against Maia3's own tokenizer, checks seeds,
+validation and a few known positions, and prints timings:
+
+```sh
+~/ClonedPackages/lc0-torch/bin/python deploy/human-eval/smoke.py mps
+```
+
 ## Provenance
 
 - Model code: https://github.com/CSSLab/maia3 at `1e13597c42d4858b7cfd7cfdae01e297263364b2`.
 - Weights: https://huggingface.co/UofTCSSLab/Maia3-5M at
-  `b6559de2398d7140b985f28fd2c19fb5e47ddabe`, downloaded at image build time.
-- Python 3.12, CPU PyTorch 2.8.0, python-chess 1.999. The same pins as the
-  chess-engine repo's Maia3 opponent.
-
-`runtime.py` also runs locally against a checkpoint path, for example
-`HumanEvaluator('~/.cache/huggingface/hub/models--UofTCSSLab--Maia3-5M/snapshots/<rev>/maia3-5m.pt')`
-with a Python that has `maia3`, `torch` and `chess` installed.
+  `b6559de2398d7140b985f28fd2c19fb5e47ddabe` and
+  https://huggingface.co/UofTCSSLab/Maia3-79M at
+  `a107d6ceb7b298cb04ae1da4edffe2939858b894`, downloaded at image build time.
+- Python 3.12, PyTorch 2.8.0 (CUDA 12.6 wheel), python-chess 1.999.

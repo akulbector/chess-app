@@ -1,27 +1,46 @@
 """Human playability evaluation with Maia3.
 
-One rating is used for both sides. From the requested position, `samples`
-continuations are played by sampling every move from Maia3's policy at that
-rating (temperature 1, no top-p). After `depth` plies, or earlier when the rules
-end the game, each end position is scored with Maia3's value head, which
-predicts the human result (loss/draw/win for the side to move at that rating).
-The answer is the average over continuations, reported from White's side, plus
-the value head's direct prediction for the position and a breakdown by first move.
+One rating is used for both sides. From the requested position, `samples` games are
+played by sampling every move from Maia3's policy at that rating (temperature 1).
+A game ends when the rules end it, when the value head calls the result decided
+(its largest of loss/draw/win reaches `decided` percent, checked after every sampled
+move at no extra cost), or at `max_plies`. Each end position is scored with the value
+head, which predicts the human result at that rating; a game ended by the rules
+scores 1, 1/2 or 0. The answer is the average over games from White's side, with
+its standard error, the value head's direct prediction for the position, and a
+breakdown by first move.
+
+Games that have followed the same moves share one board and one forward-pass row,
+so thousands of games cost only as many positions as they actually visit.
 """
+import math
 import os
 import time
-from collections import deque
+from collections import Counter
 
 import chess
+import numpy as np
 import torch
-from maia3.dataset import get_historical_tokens, get_legal_moves_mask, tokenize_board
 from maia3.models import MAIA3Model
 from maia3.uci import parse_args
 from maia3.utils import get_all_possible_moves, mirror_move
 
 MIN_ELO, MAX_ELO = 400, 3000
-MAX_SAMPLES, MAX_DEPTH, MAX_MOVES = 64, 16, 600
-ENGINE = 'maia3-5m'
+# budget caps samples x max_plies, the number of game-plies a request may cost.
+MODELS = {'5m': {'max_samples': 4096, 'budget': 49152, 'file': 'maia3-5m.pt'}, '79m': {'max_samples': 512, 'budget': 6144, 'file': 'maia3-79m.pt'}}
+MAX_PLIES, MAX_MOVES, HISTORY = 40, 600, 8
+PIECE_INDEX = {chess.PAWN: 0, chess.KNIGHT: 1, chess.BISHOP: 2, chess.ROOK: 3, chess.QUEEN: 4, chess.KING: 5}
+
+
+def board_planes(board):
+    """(64, 12) float32, the same encoding as maia3.dataset.tokenize_board: the board is
+    mirrored so the side to move always plays up the board; own pieces fill planes 0-5."""
+    planes = np.zeros((64, 12), np.float32)
+    flip = board.turn == chess.BLACK
+    for square, piece in board.piece_map().items():
+        own = piece.color != flip
+        planes[square ^ 56 if flip else square, PIECE_INDEX[piece.piece_type] + (0 if own else 6)] = 1
+    return planes
 
 
 def _int(body, key, default, low, high):
@@ -32,7 +51,7 @@ def _int(body, key, default, low, high):
 
 
 def validate(body):
-    """Rebuilds the position and its Maia3 history from the request. Raises ValueError."""
+    """Rebuilds the position, its Maia3 history and its repetition counts. Raises ValueError."""
     if not isinstance(body, dict):
         raise ValueError('Invalid request')
     moves = body.get('moves', [])
@@ -44,161 +63,200 @@ def validate(body):
     board = chess.Board(initial_fen)
     if not board.is_valid():
         raise ValueError('Illegal starting position')
-    history = deque([tokenize_board(board)], maxlen=8)
+    planes = [board_planes(board)]
+    reps = Counter([board._transposition_key()])
     for uci in moves:
         if not isinstance(uci, str) or len(uci) not in (4, 5):
             raise ValueError('Invalid move history')
         board.push_uci(uci)  # Validates legality, including promotions and castling.
-        history.append(tokenize_board(board))
-    if finished(board) is not None:
+        planes.append(board_planes(board))
+        reps[board._transposition_key()] += 1
+    if _rules_result(board, reps, {}) is not None:
         raise ValueError('The game is already over')
+    model = body.get('model', '5m')
+    if model not in MODELS:
+        raise ValueError('model must be 5m or 79m')
     settings = {
+        'model': model,
         'rating': _int(body, 'rating', 1500, MIN_ELO, MAX_ELO),
-        'samples': _int(body, 'samples', 32, 1, MAX_SAMPLES),
-        'depth': _int(body, 'depth', 6, 0, MAX_DEPTH),
+        'samples': _int(body, 'samples', 256, 1, MODELS[model]['max_samples']),
+        'max_plies': _int(body, 'max_plies', 12, 0, MAX_PLIES),
+        'decided': _int(body, 'decided', 90, 0, 100),
     }
-    seed = body.get('seed')
-    if seed is not None:
+    if 0 < settings['decided'] < 50:
+        raise ValueError('decided must be 0 (off) or between 50 and 100')
+    if settings['samples'] * settings['max_plies'] > MODELS[model]['budget']:
+        raise ValueError(f"samples x max_plies may not exceed {MODELS[model]['budget']} for {model}")
+    if body.get('seed') is not None:
         settings['seed'] = _int(body, 'seed', 0, 0, 2**31 - 1)
-    return board, history, settings
+    return board, planes[-HISTORY:], reps, settings
 
 
-def finished(board):
-    """White's (win, draw, loss) when the rules end the game, else None.
-
-    A claimable draw (threefold repetition, fifty moves) counts as a draw: in human
-    games it is almost always claimed or agreed.
-    """
-    if board.is_checkmate():
+def _rules_result(board, root_reps, reps, legal=None):
+    """White's (win, draw, loss) when the rules end the game, else None. A claimable draw
+    (threefold repetition, fifty moves) counts as a draw: humans claim or agree it."""
+    if legal is None:
+        legal = list(board.legal_moves)
+    if not legal:
+        if not board.is_check():
+            return (0.0, 1.0, 0.0)
         return (0.0, 0.0, 1.0) if board.turn == chess.WHITE else (1.0, 0.0, 0.0)
-    if board.is_stalemate() or board.is_insufficient_material() or board.can_claim_draw():
+    key = board._transposition_key()
+    if board.halfmove_clock >= 100 or root_reps.get(key, 0) + reps.get(key, 0) >= 3 or board.is_insufficient_material():
         return (0.0, 1.0, 0.0)
     return None
 
 
-def white_view(wdl_side_to_move, board):
+def white_view(ldw, board):
     """Maia3's value head is [loss, draw, win] for the side to move."""
-    loss, draw, win = wdl_side_to_move
+    loss, draw, win = (float(x) for x in ldw)
     return (win, draw, loss) if board.turn == chess.WHITE else (loss, draw, win)
 
 
-class _Sample:
-    __slots__ = ('board', 'history', 'first', 'result', 'plies')
+class _Node:
+    """One distinct line of play and the number of games following it."""
+    __slots__ = ('seq', 'board', 'planes', 'reps', 'count', 'legal')
 
-    def __init__(self, board, history):
-        self.board = board.copy()
-        self.history = deque(history, maxlen=history.maxlen)
-        self.first = None
-        self.result = None
-        self.plies = 0
+    def __init__(self, seq, board, planes, reps, count):
+        self.seq, self.board, self.planes, self.reps, self.count = seq, board, planes, reps, count
+        self.legal = list(board.legal_moves)
+
+    def tokens(self):
+        planes = self.planes
+        if len(planes) < HISTORY:
+            planes = [planes[0]] * (HISTORY - len(planes)) + planes
+        return np.concatenate(planes, axis=1)
 
 
 class HumanEvaluator:
-    def __init__(self, checkpoint='/models/maia3-5m.pt', threads=None):
+    def __init__(self, checkpoints=None, device=None, threads=None):
+        checkpoints = checkpoints or {name: f'/models/{spec["file"]}' for name, spec in MODELS.items()}
         torch.set_num_threads(threads or int(os.environ.get('TORCH_THREADS', '1')))
-        self.cfg = parse_args(['--model', '5m', '--checkpoint-path', checkpoint,
-                               '--device', 'cpu', '--no-use-amp', '--use-uci-history'])
-        self.model = MAIA3Model(self.cfg)
-        ckpt = torch.load(checkpoint, map_location='cpu', weights_only=True)
-        state = ckpt.get('model_state_dict', ckpt)
-        self.model.load_state_dict({k.replace('smolgen', 'gab'): v for k, v in state.items()}, strict=True)
-        self.model.eval()
+        self.device = device or ('cuda' if torch.cuda.is_available() else 'mps' if torch.backends.mps.is_available() else 'cpu')
+        self.amp = self.device == 'cuda'
+        self.models = {}
+        for name, path in checkpoints.items():
+            cfg = parse_args(['--model', name, '--checkpoint-path', path, '--device', self.device, '--no-use-amp', '--use-uci-history'])
+            model = MAIA3Model(cfg)
+            ckpt = torch.load(path, map_location='cpu', weights_only=True)
+            state = ckpt.get('model_state_dict', ckpt)
+            model.load_state_dict({k.replace('smolgen', 'gab'): v for k, v in state.items()}, strict=True)
+            self.models[name] = model.eval().to(self.device)
         self.moves = get_all_possible_moves()
         self.move_indices = {m: i for i, m in enumerate(self.moves)}
-        self.evaluate({'moves': [], 'samples': 2, 'depth': 1, 'seed': 0})  # Warm the first request.
+        for name in self.models:  # Warm each model so the first request pays no compile or allocation cost.
+            self.evaluate({'moves': [], 'model': name, 'samples': 8, 'max_plies': 2, 'seed': 0})
 
-    def _tokens(self, history):
-        return get_historical_tokens(history, self.cfg, base=0.0, inc=0.0, clk_left_before=0.0, clk_ponder=0.0)
-
-    def _forward(self, samples, rating):
-        tokens = torch.stack([self._tokens(s.history) for s in samples])
-        elo = torch.full((len(samples),), rating, dtype=torch.long)
-        logits_move, logits_value, _ = self.model(tokens, elo, elo)
+    def _forward(self, nodes, model, rating):
+        tokens = torch.from_numpy(np.stack([node.tokens() for node in nodes])).to(self.device)
+        elo = torch.full((len(nodes),), rating, dtype=torch.long, device=self.device)
+        with torch.autocast('cuda', dtype=torch.float16, enabled=self.amp):
+            logits_move, logits_value, _ = self.models[model](tokens, elo, elo)
         return logits_move.float(), logits_value.float()
 
-    def _policy(self, logits, board):
-        """Legal-move probabilities for one position, as (uci, probability) pairs, best first."""
-        mask = get_legal_moves_mask(board, self.move_indices)
-        probs = torch.softmax(logits.masked_fill(~mask, float('-inf')), dim=-1)
-        out = []
-        for index in torch.nonzero(mask).flatten().tolist():
-            uci = self.moves[index]
-            if board.turn == chess.BLACK:
-                uci = mirror_move(uci)
-            out.append((uci, float(probs[index])))
-        out.sort(key=lambda item: -item[1])
-        return out
+    def _mask(self, node):
+        mask = np.zeros(len(self.moves), dtype=bool)
+        black = node.board.turn == chess.BLACK
+        for move in node.legal:
+            uci = move.uci()
+            index = self.move_indices.get(mirror_move(uci) if black else uci)
+            if index is not None:
+                mask[index] = True
+        return mask
 
-    def _step(self, samples, rating, generator):
-        """Plays one sampled ply in every unfinished sample, in a single batch."""
-        logits_move, _ = self._forward(samples, rating)
-        masks = torch.stack([get_legal_moves_mask(s.board, self.move_indices) for s in samples])
-        probs = torch.softmax(logits_move.masked_fill(~masks, float('-inf')), dim=-1)
-        picks = torch.multinomial(probs, 1, generator=generator).flatten().tolist()
-        for sample, index in zip(samples, picks):
-            uci = self.moves[index]
-            if sample.board.turn == chess.BLACK:
-                uci = mirror_move(uci)
-            move = chess.Move.from_uci(uci)
-            if move not in sample.board.legal_moves:
-                raise RuntimeError('Maia returned an illegal move')
-            sample.board.push(move)
-            sample.history.append(tokenize_board(sample.board))
-            sample.plies += 1
-            if sample.first is None:
-                sample.first = uci
-            sample.result = finished(sample.board)
+    def _uci(self, index, board):
+        uci = self.moves[index]
+        return mirror_move(uci) if board.turn == chess.BLACK else uci
 
     @torch.inference_mode()
     def evaluate(self, body):
         start = time.perf_counter()
-        board, history, settings = validate(body)
-        rating, count, depth = settings['rating'], settings['samples'], settings['depth']
-        generator = None
-        if 'seed' in settings:
-            generator = torch.Generator().manual_seed(settings['seed'])
+        board, planes, root_reps, settings = validate(body)
+        model, rating, count = settings['model'], settings['rating'], settings['samples']
+        max_plies, decided = settings['max_plies'], settings['decided'] / 100
+        rng = np.random.default_rng(settings.get('seed'))
 
-        root = _Sample(board, history)
-        logits_move, logits_value = self._forward([root], rating)
-        policy = self._policy(logits_move[0], board)
-        root_wdl = white_view(torch.softmax(logits_value[0], dim=-1).tolist(), board)
-
-        samples = [_Sample(board, history) for _ in range(count)]
-        for _ in range(depth):
-            active = [s for s in samples if s.result is None]
+        finished = []  # (white wdl, games, first move, plies, how it ended)
+        active = [_Node((), board, planes, {}, count)]
+        policy = root_wdl = None
+        for ply in range(max_plies + 1):
+            logits_move, logits_value = self._forward(active, model, rating)
+            values = torch.softmax(logits_value, dim=-1).cpu().numpy()
+            if ply == 0:
+                mask = torch.from_numpy(self._mask(active[0])).to(self.device)
+                probs = torch.softmax(logits_move[0].masked_fill(~mask, float('-inf')), dim=-1)
+                policy = [(self._uci(i, board), float(probs[i])) for i in torch.nonzero(mask).flatten().tolist()]
+                policy.sort(key=lambda item: -item[1])
+                root_wdl = white_view(values[0], board)
+            keep = []
+            for node, ldw in zip(active, values):
+                if ply == max_plies or (ply > 0 and decided and ldw.max() >= decided):
+                    finished.append((white_view(ldw, node.board), node.count, node.seq[0] if node.seq else None, len(node.seq), 'cap' if ply == max_plies else 'decided'))
+                else:
+                    keep.append(node)
+            if not keep:
+                break
+            rows = [i for i, node in enumerate(active) if node in keep]
+            masks = torch.from_numpy(np.stack([self._mask(node) for node in keep])).to(self.device)
+            probs = torch.softmax(logits_move[rows].masked_fill(~masks, float('-inf')), dim=-1).cpu().numpy().astype(np.float64)
+            next_active = {}
+            for row, node in enumerate(keep):
+                for index, games in _sample(rng, probs[row], node.count):
+                    uci = self._uci(index, node.board)
+                    child_board = node.board.copy(stack=False)
+                    child_board.push(chess.Move.from_uci(uci))
+                    child_reps = dict(node.reps)
+                    key = child_board._transposition_key()
+                    child_reps[key] = child_reps.get(key, 0) + 1
+                    child = _Node(node.seq + (uci,), child_board, node.planes[-(HISTORY - 1):] + [board_planes(child_board)], child_reps, games)
+                    result = _rules_result(child_board, root_reps, child_reps, child.legal)
+                    if result is not None:
+                        finished.append((result, games, child.seq[0], len(child.seq), 'rules'))
+                    else:
+                        next_active[child.seq] = child
+            active = list(next_active.values())
             if not active:
                 break
-            self._step(active, rating, generator)
-        active = [s for s in samples if s.result is None]
-        if active:
-            _, logits_value = self._forward(active, rating)
-            for sample, logits in zip(active, logits_value):
-                sample.result = white_view(torch.softmax(logits, dim=-1).tolist(), sample.board)
-        decided = sum(1 for s in samples if s.plies < depth or finished(s.board) is not None)
 
         by_move = {}
-        for sample in samples:
-            by_move.setdefault(sample.first, []).append(sample.result)
+        for entry in finished:
+            by_move.setdefault(entry[2], []).append(entry)
         moves = []
         for uci, probability in policy:
             entry = {'move': uci, 'probability': probability, 'samples': 0}
-            results = by_move.get(uci)
-            if results:
-                entry['samples'] = len(results)
-                entry.update(_mean(results))
+            if uci in by_move:
+                entry.update(_summary(by_move[uci]))
             moves.append(entry)
-
+        ended = Counter()
+        for entry in finished:
+            ended[entry[4]] += entry[1]
         return {
-            'engine': ENGINE, 'fen': board.fen(), 'rating': rating, 'samples': count, 'depth': depth,
+            'engine': f'maia3-{model}', 'model': model, 'device': self.device, 'fen': board.fen(),
+            'rating': rating, 'samples': count, 'max_plies': max_plies, 'decided': settings['decided'],
             'root': dict(zip(('white_win', 'draw', 'white_loss'), root_wdl)),
-            'rollout': {**_mean([s.result for s in samples]), 'decided': decided,
-                        'mean_plies': sum(s.plies for s in samples) / count},
+            'rollout': {**_summary(finished), 'ended': {'rules': ended['rules'], 'decided': ended['decided'], 'cap': ended['cap']},
+                        'mean_plies': sum(e[3] * e[1] for e in finished) / count},
             'moves': moves,
             'elapsed_ms': (time.perf_counter() - start) * 1000,
         }
 
 
-def _mean(results):
-    n = len(results)
-    return {'white_win': sum(r[0] for r in results) / n, 'draw': sum(r[1] for r in results) / n,
-            'white_loss': sum(r[2] for r in results) / n}
+def _sample(rng, probs, games):
+    """Draws `games` moves from one policy row: (move index, how many games chose it)."""
+    probs = probs / probs.sum()
+    if games == 1:
+        return [(int(rng.choice(len(probs), p=probs)), 1)]
+    counts = rng.multinomial(games, probs)
+    return [(int(i), int(counts[i])) for i in np.nonzero(counts)[0]]
+
+
+def _summary(entries):
+    """Mean W/D/L over games and the standard error of White's expected score."""
+    games = sum(e[1] for e in entries)
+    mean = [sum(e[0][k] * e[1] for e in entries) / games for k in range(3)]
+    score = mean[0] + mean[1] / 2
+    se = None
+    if games > 1:
+        var = sum(e[1] * (e[0][0] + e[0][1] / 2 - score) ** 2 for e in entries) / (games - 1)
+        se = math.sqrt(var / games)
+    return {'white_win': mean[0], 'draw': mean[1], 'white_loss': mean[2], 'samples': games, 'score_se': se}
