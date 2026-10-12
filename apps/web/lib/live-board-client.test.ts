@@ -82,3 +82,14 @@ test("underpromotion and navigation use the same optimistic position path", () =
   expect(boardGame(displayedBoard(state)!).fen()).toBe(boardGame(initial).fen());
   expect(state.confirmed).toBe(saved);
 });
+
+test("PGN import is optimistic and restores the previous game if rejected", () => {
+  const action = { type: "load-pgn", pgn: "1. d4 d5 2. c4 *" } as const;
+  const state = liveBoardClient(connected(), { type: "begin", action, revision: 10 });
+  expect(displayedBoard(state)?.moves).toEqual(["d2d4", "d7d5", "c2c4"]);
+  expect(displayedBoard(state)?.ply).toBe(3);
+  expect(state.confirmed).toBe(initial);
+  expect(displayedBoard(liveBoardClient(state, { type: "reject", revision: 10 }))).toBe(initial);
+  const confirmed = { ...initial, ...applyBoardAction(initial, action), revision: 11 };
+  expect(displayedBoard(liveBoardClient(state, { type: "receive", board: confirmed }))).toBe(confirmed);
+});

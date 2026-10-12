@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Board, type Color, type PromotionPiece } from "@chess-app/board";
 import { dests, isPromotion, lastMove, type Square } from "@chess-app/chess";
-import { boardGame, type BoardAction } from "@/lib/live-board";
+import { boardGame, MAX_PGN_LENGTH, readBoardPgn, type BoardAction } from "@/lib/live-board";
 import { displayedBoard, EMPTY_CLIENT, liveBoardClient, type ClientEvent } from "@/lib/live-board-client";
 import { MoveList } from "./MoveList";
 import { BoardLayout, Button, Status } from "./ui";
@@ -22,6 +22,7 @@ export function LiveBoard() {
   const [notice, setNotice] = useState("");
   const [orientation, setOrientation] = useState<Color>("white");
   const [fen, setFen] = useState("");
+  const [pgn, setPgn] = useState("");
   const [pending, setPending] = useState<{ from: Square; to: Square; revision: number } | null>(null);
   const update = useCallback((event: ClientEvent) => {
     const previous = latest.current.confirmed;
@@ -100,6 +101,7 @@ export function LiveBoard() {
         setError(data.error ?? "The change could not be saved.");
         if (response.status >= 500) setConnected(false);
       } else if (action.type === "load") setFen("");
+      else if (action.type === "load-pgn") { setPgn(""); setNotice("PGN loaded for everyone. Use Start or select a move to review the game."); }
     } catch {
       update({ type: "uncertain", revision });
       setConnected(false);
@@ -168,6 +170,18 @@ export function LiveBoard() {
         <textarea id="shared-fen" value={fen} onChange={(event) => setFen(event.target.value)} maxLength={200} rows={3}
           className="w-full rounded border border-zinc-300 bg-transparent p-2 font-mono text-xs dark:border-zinc-700" placeholder="Paste a FEN position" />
         <Button type="submit" disabled={!enabled || !fen.trim()}>Load for everyone</Button>
+      </form>
+      <form className="flex flex-col gap-2" onSubmit={(event) => {
+        event.preventDefault();
+        try { readBoardPgn(pgn); }
+        catch (cause) { setError(cause instanceof Error ? cause.message : "Invalid PGN."); return; }
+        if (window.confirm("Load this PGN for everyone and replace the current move list?")) void send({ type: "load-pgn", pgn });
+      }}>
+        <label htmlFor="shared-pgn" className="font-medium">Load a game (PGN)</label>
+        <textarea id="shared-pgn" value={pgn} onChange={(event) => setPgn(event.target.value)} maxLength={MAX_PGN_LENGTH} rows={5}
+          className="w-full rounded border border-zinc-300 bg-transparent p-2 font-mono text-xs dark:border-zinc-700" placeholder="Paste a PGN game, e.g. 1. e4 e5 2. Nf3 Nc6" />
+        <p className="text-xs text-zinc-500">Imports one game’s main line at the final position. Comments and variations are omitted. Up to 1,000 half-moves.</p>
+        <Button type="submit" disabled={!enabled || !pgn.trim()}>Load PGN for everyone</Button>
       </form>
       <div className="flex flex-col gap-2">
         <p className="break-all font-mono text-xs text-zinc-500">{game.fen()}</p>

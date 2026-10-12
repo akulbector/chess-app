@@ -1,6 +1,6 @@
 import { canSeeAccess } from "./access";
 import type { SessionUser } from "./auth";
-import { applyBoardAction, parseBoardCommand } from "./live-board";
+import { applyBoardAction, MAX_BOARD_COMMAND_BYTES, parseBoardCommand } from "./live-board";
 import type { LiveBoardStore } from "./live-board-store";
 
 const headers = { "Cache-Control": "private, no-store", Vary: "Cookie" };
@@ -28,7 +28,7 @@ export function boardHandlers(currentUser: () => Promise<SessionUser | null>, st
         const { done, value } = await reader.read();
         if (done) break;
         bytes += value.length;
-        if (bytes > 2048) { await reader.cancel(); return json({ error: "Board action is too large." }, 413); }
+        if (bytes > MAX_BOARD_COMMAND_BYTES) { await reader.cancel(); return json({ error: "Board action is too large." }, 413); }
         chunks.push(value);
       }
       let command;

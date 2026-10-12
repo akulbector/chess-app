@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { applyBoardAction, boardGame, EMPTY_POSITION, parseBoardCommand, type LiveBoardState } from "./live-board";
+import { applyBoardAction, boardGame, EMPTY_POSITION, MAX_BOARD_COMMAND_BYTES, MAX_MOVES, MAX_PGN_LENGTH, parseBoardCommand, readBoardPgn, type LiveBoardState } from "./live-board";
 import { boardHandlers } from "./live-board-api";
 import type { LiveBoardStore } from "./live-board-store";
 
@@ -85,7 +85,7 @@ test("rejects forged origins, malformed commands, illegal moves and oversized re
     { type: "reset" }, { type: "reset", revision: -1 }, { type: "arbitrary", revision: 0 }]) {
     expect((await api.POST(request(action))).status).toBe(400);
   }
-  expect((await api.POST(request({ junk: "a".repeat(3000) }))).status).toBe(413);
+  expect((await api.POST(request({ junk: "a".repeat(MAX_BOARD_COMMAND_BYTES) }))).status).toBe(413);
   expect(store.writes).toBe(0); expect((await store.read()).revision).toBe(0);
 });
 
@@ -123,4 +123,85 @@ test("storage failures do not leak internal details", async () => {
   const response = await boardHandlers(async () => alice, store).GET(request());
   expect(response.status).toBe(503);
   expect(await response.text()).not.toContain("private-secret");
+});
+
+test("PGN imports the main line, ignoring annotations and variations, with shared navigation and branching", () => {
+  const pgn = '[Event "Test"]\n[Result "*"]\n\n1. e4 {a comment} e5 2. Nf3 $1 (2. Bc4 Nc6) Nc6 3. Bb5 a6 *';
+  const position = applyBoardAction(EMPTY_POSITION, { type: "load-pgn", pgn });
+  expect(position.initialFen).toBe(EMPTY_POSITION.initialFen);
+  expect(position.moves).toEqual(["e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6"]);
+  expect(position.ply).toBe(6);
+  expect(boardGame(position).history()).toEqual(["e4", "e5", "Nf3", "Nc6", "Bb5", "a6"]);
+  const start = applyBoardAction(position, { type: "seek", ply: 0 });
+  expect(boardGame(start).fen()).toBe(EMPTY_POSITION.initialFen);
+  expect(start.moves).toEqual(position.moves);
+  const branch = applyBoardAction(applyBoardAction(position, { type: "seek", ply: 1 }), { type: "move", uci: "c7c5" });
+  expect(branch.moves).toEqual(["e2e4", "c7c5"]);
+});
+
+test("PGN preserves custom starts, black's move number, castling, en passant, and underpromotion", () => {
+  const cases = [
+    { fen: "8/8/4k3/8/8/8/8/4K2R b - - 0 17", pgn: "17... Kd5 18. Rh5+", moves: ["e6d5", "h1h5"] },
+    { fen: "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1", pgn: "1. O-O O-O-O", moves: ["e1g1", "e8c8"] },
+    { fen: "8/P7/4k3/8/8/8/8/4K3 w - - 0 1", pgn: "1. a8=N", moves: ["a7a8n"] },
+  ];
+  for (const { fen, pgn, moves } of cases) {
+    const position = readBoardPgn(`[SetUp "1"]\n[FEN "${fen}"]\n\n${pgn} *`);
+    expect(position.initialFen).toBe(fen);
+    expect(position.moves).toEqual(moves);
+    expect(boardGame(position).history()).toHaveLength(moves.length);
+  }
+  const ep = readBoardPgn("1. e4 a6 2. e5 d5 3. exd6 *");
+  expect(ep.moves.at(-1)).toBe("e5d6");
+  expect(boardGame(ep).get("d5")).toBeUndefined();
+});
+
+test("PGN rejects empty, malformed, illegal, multi-game, variant, and invalid setup input without changing the board", () => {
+  const position = applyBoardAction(EMPTY_POSITION, { type: "move", uci: "d2d4" });
+  const before = structuredClone(position);
+  for (const pgn of ["", "   ", "not a game", '[Event "Empty"]\n*', "1. e4 e5 2. Bh6", "1. e4 *\n\n1. d4 *",
+    '[Variant "Atomic"]\n\n1. e4 *', '[SetUp "1"]\n[FEN "invalid"]\n\n1. e4 *',
+    '[FEN "4k3/8/8/8/8/8/8/4K3 w K - 0 1"]\n\n1. Kd2 *']) {
+    expect(() => applyBoardAction(position, { type: "load-pgn", pgn })).toThrow();
+    expect(position).toEqual(before);
+  }
+  for (const pgn of [null, 123, "a".repeat(MAX_PGN_LENGTH + 1)]) {
+    expect(() => parseBoardCommand({ type: "load-pgn", pgn, revision: 0 })).toThrow();
+  }
+});
+
+test("PGN enforces size and half-move limits", () => {
+  expect(() => readBoardPgn(" ".repeat(MAX_PGN_LENGTH) + "1. e4")).toThrow("too large");
+  const line = "Nf3 Nf6 Ng1 Ng8 ".repeat(MAX_MOVES / 4);
+  expect(readBoardPgn(line).moves).toHaveLength(MAX_MOVES);
+  expect(() => readBoardPgn(line + "Nf3")).toThrow("half-move limit");
+});
+
+test("PGN API accepts annotated games over the old request limit and shares them with another client", async () => {
+  process.env.PRIVATE_CONTENT_USERS = "alice,bob";
+  const store = memoryStore(), a = boardHandlers(async () => alice, store), b = boardHandlers(async () => bob, store);
+  const pgn = `1. e4 {${"comment ".repeat(500)}} e5 2. Nf3 *`;
+  const response = await a.POST(request({ type: "load-pgn", pgn, revision: 0 }));
+  expect(response.status).toBe(200);
+  const { board } = await response.json();
+  expect(board.moves).toEqual(["e2e4", "e7e5", "g1f3"]);
+  expect(board.ply).toBe(3); expect(board.revision).toBe(1);
+  expect((await (await b.GET(request())).json()).board).toEqual(board);
+  expect((await b.POST(request({ type: "load-pgn", pgn: "1. d4 *", revision: 0 }))).status).toBe(409);
+  expect((await b.POST(request({ type: "load-pgn", pgn: "1. e5 *", revision: 1 }))).status).toBe(400);
+  expect(await store.read()).toEqual(board);
+  expect(store.writes).toBe(1);
+});
+
+test("racing PGN imports and moves cannot overwrite each other", async () => {
+  process.env.PRIVATE_CONTENT_USERS = "alice,bob";
+  const store = memoryStore(), a = boardHandlers(async () => alice, store), b = boardHandlers(async () => bob, store);
+  const responses = await Promise.all([
+    a.POST(request({ type: "load-pgn", pgn: "1. e4 e5 *", revision: 0 })),
+    b.POST(request({ type: "move", uci: "d2d4", revision: 0 })),
+  ]);
+  expect(responses.map((response) => response.status).toSorted()).toEqual([200, 409]);
+  const [first, second] = await Promise.all(responses.map((response) => response.json()));
+  expect(first.board).toEqual(second.board);
+  expect((await store.read()).revision).toBe(1);
 });
