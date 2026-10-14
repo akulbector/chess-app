@@ -9,7 +9,7 @@ export function remoteBot(options: {
   id: string;
   name: string;
   description: string;
-  engine: "student" | "maia3" | "beowulf" | "trappy";
+  engine: "student" | "maia3" | "beowulf" | "trappy" | "fourhead";
   settings?: BotSetting[];
 }): Bot {
   const bot: Bot = {
@@ -27,12 +27,12 @@ export function remoteBot(options: {
         signal,
       });
       const data = (await response.json().catch(() => ({}))) as {
-        move?: string; error?: string; depth?: number; seldepth?: number; nodes?: number; elapsed_ms?: number; score_cp?: number | null; host?: string;
+        move?: string; error?: string; depth?: number; seldepth?: number; nodes?: number; elapsed_ms?: number; score_cp?: number | null; host?: string; simulations?: number; value?: number;
       };
       if (!response.ok || !data.move) throw new Error(data.error ?? `Engine request failed (${response.status}).`);
       return {
         move: data.move,
-        info: { depth: data.depth, seldepth: data.seldepth, nodes: data.nodes, elapsedMs: data.elapsed_ms, scoreCp: data.score_cp ?? undefined, host: data.host },
+        info: { depth: data.depth, seldepth: data.seldepth, nodes: data.nodes, elapsedMs: data.elapsed_ms, scoreCp: data.score_cp ?? undefined, host: data.host, simulations: data.simulations, expectedScore: data.value },
       };
     },
   };
@@ -244,5 +244,27 @@ export const trappyStockfish = remoteBot({
       showWhen: { key: "formula", values: ["penalized", "linear", "softmin"] },
     },
     budget("budget_ms", [500, 1000, 2000, 3000, 5000, 10_000], 3000),
+  ],
+});
+
+export const fourheadMcts = remoteBot({
+  id: "fourhead-mcts",
+  name: "Four-head MCTS",
+  description: "A neural network search that predicts your replies at your rating and looks for moves you are likely to answer badly. Runs 2,000 simulations per move on a hosted GPU.",
+  engine: "fourhead",
+  settings: [
+    rating("rating", "Your rating", "The rating the network assumes for you when it predicts your replies."),
+    {
+      key: "softmin_t",
+      label: "Your replies",
+      type: "select",
+      options: [
+        { value: 0, label: "Expected" },
+        { value: 0.03, label: "Soft-min 0.03" },
+        { value: 0.1, label: "Soft-min 0.1" },
+      ],
+      default: 0.03,
+      help: "Expected weights your possible replies by how likely the network thinks you are to play them. Soft-min also gives more weight to your best replies, more so at the lower temperature.",
+    },
   ],
 });

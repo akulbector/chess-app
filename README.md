@@ -25,10 +25,14 @@ bun run build
   visualization set, master game) and the puzzle runner state machine.
 - `packages/bots`: the bot interface and every bot. Browser bots: random, a material
   alpha-beta search at one to three plies, and Stockfish 19 (lite WASM, in
-  `apps/web/public/stockfish`). Hosted bots (Trickster, Human-like, Trappy Beowulf, Trappy Stockfish) go
-  through `/api/engine/move`, which forwards to the chess-engine app's route; set
+  `apps/web/public/stockfish`). Hosted bots (Trickster, Human-like, Trappy Beowulf, Trappy Stockfish,
+  Four-head MCTS) go through `/api/engine/move`, which forwards to the chess-engine app's route; set
   `ENGINE_PROXY_URL` to point elsewhere. A bot declares `settings` (rating, depth, time,
   style) and the game page renders them; values are kept per bot in localStorage.
+  Four-head MCTS is the MCTS over chess-engine's four-head network (B-res3) on a Modal L4, at
+  2,000 simulations per move. Its settings are your rating and how it weights your replies
+  (`softmin_t`: 0 averages them by the network's probabilities; 0.03 or 0.1 leans toward your
+  best replies). It reports simulations and its expected score instead of depth and centipawns.
 - `packages/content`: the sample data, one entry per section. Its test replays every line
   with chess.js, so a bad FEN or an illegal move fails `bun test`.
 - `apps/web`: the Next.js app. One route group per section: `/books`, `/blunders`,

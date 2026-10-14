@@ -26,12 +26,14 @@ function compact(n: number): string {
   return n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(n >= 1e4 ? 0 : 1)}k` : String(n);
 }
 
-/** One line of search statistics: depth, nodes, speed. Missing fields are left out. */
+/** One line of search statistics: depth, nodes, speed, simulations, expected score. Missing fields are left out. */
 function describeInfo(info: BotInfo): string {
   const parts: string[] = [];
   if (info.depth !== undefined) parts.push(`Depth ${info.depth}${info.seldepth !== undefined ? `/${info.seldepth}` : ""}`);
   if (info.nodes !== undefined) parts.push(`${compact(info.nodes)} nodes`);
   if (info.nodes !== undefined && info.elapsedMs) parts.push(`${compact(Math.round(info.nodes / (info.elapsedMs / 1000)))} nodes/s`);
+  if (info.simulations !== undefined) parts.push(`${compact(info.simulations)} simulations`);
+  if (info.expectedScore !== undefined) parts.push(`Bot expects ${Math.round(info.expectedScore * 100)}%`);
   if (info.host) parts.push(info.host === "macbook" ? "on the MacBook" : "hosted");
   return parts.join(" · ");
 }

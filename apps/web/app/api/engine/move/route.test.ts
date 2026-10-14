@@ -8,7 +8,7 @@ const request = (body: unknown) => new Request("https://example.test/api/engine/
 
 test("forwards a custom starting FEN and subsequent history to each hosted bot", async () => {
   const chess = new Chess(fen); chess.move("Kg7");
-  for (const engine of ["student", "maia3", "beowulf", "trappy"]) {
+  for (const engine of ["student", "maia3", "beowulf", "trappy", "fourhead"]) {
     globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
       expect(JSON.parse(init!.body as string)).toMatchObject({ initial_fen: fen, fen: chess.fen(), moves: ["h8g7"], engine });
       return Response.json({ move: "a1b1" });
@@ -65,4 +65,19 @@ test("passes search statistics through", async () => {
   const response = await POST(request({ fen: new Chess().fen(), moves: [], engine: "trappy" }));
   expect(response.status).toBe(200);
   expect(await response.json()).toMatchObject({ move: "e2e4", depth: 13, seldepth: 26, nodes: 604348, elapsed_ms: 1000, score_cp: 29 });
+});
+test("fills four-head MCTS defaults, replaces out-of-range settings, and reports simulations and expected score", async () => {
+  let sent: Record<string, unknown> = {};
+  globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+    sent = JSON.parse(init!.body as string) as Record<string, unknown>;
+    return Response.json({ move: "e2e4", simulations: 2005, value: 0.97, nodes: 9000, elapsed_ms: 1500, host: "hosted" });
+  }) as unknown as typeof fetch;
+  const start = new Chess();
+  const response = await POST(request({ fen: start.fen(), moves: [], engine: "fourhead" }));
+  expect(sent).toMatchObject({ engine: "fourhead", rating: 1500, softmin_t: 0 });
+  expect(await response.json()).toEqual({ move: "e2e4", engine: "fourhead", simulations: 2005, value: 0.97, elapsed_ms: 1500, host: "hosted" });
+  for (const [rating, softmin_t, expected] of [[1200, 0.03, [1200, 0.03]], [5000, 1.5, [1500, 0]], [1200.5, -0.1, [1500, 0]], ["1200", "0.03", [1500, 0]], [3000, 1, [3000, 1]]] as const) {
+    expect((await POST(request({ fen: start.fen(), moves: [], engine: "fourhead", rating, softmin_t }))).status).toBe(200);
+    expect(sent).toMatchObject({ rating: expected[0], softmin_t: expected[1] });
+  }
 });

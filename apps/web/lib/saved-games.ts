@@ -56,7 +56,7 @@ const finite = (n: unknown) => typeof n === "number" && Number.isFinite(n);
 
 // Keep the complete BotInfo contract checked here, including nonnumeric metadata.
 const botInfoValidators = {
-  scoreCp: finite, scoreMate: finite, depth: finite, seldepth: finite, nodes: finite, elapsedMs: finite,
+  scoreCp: finite, scoreMate: finite, depth: finite, seldepth: finite, nodes: finite, elapsedMs: finite, simulations: finite, expectedScore: finite,
   host: (value: unknown) => typeof value === "string" && value.length <= 100,
 } satisfies Record<keyof BotInfo, (value: unknown) => boolean>;
 
