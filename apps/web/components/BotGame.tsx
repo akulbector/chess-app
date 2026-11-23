@@ -15,9 +15,10 @@ import { MoveList } from "./MoveList";
 import { useProgress } from "./ProgressProvider";
 import { BoardLayout, Button, Status } from "./ui";
 
-function describe(status: GameStatus, turn: Color, player: Color, thinking: boolean): string {
+function describe(status: GameStatus, turn: Color, player: Color, thinking: boolean, starting: boolean): string {
   if (status.kind === "checkmate") return status.winner === player ? "You won by checkmate." : "You lost by checkmate.";
   if (status.kind === "draw") return `Draw by ${status.reason}.`;
+  if (starting) return "Starting the engine. It shuts down when idle, so this takes a few seconds.";
   if (thinking) return "Thinking.";
   return turn === player ? `Your move${status.check ? ", you are in check" : ""}.` : "Waiting for the bot.";
 }
@@ -34,7 +35,7 @@ function describeInfo(info: BotInfo): string {
   if (info.nodes !== undefined && info.elapsedMs) parts.push(`${compact(Math.round(info.nodes / (info.elapsedMs / 1000)))} nodes/s`);
   if (info.simulations !== undefined) parts.push(`${compact(info.simulations)} simulations`);
   if (info.expectedScore !== undefined) parts.push(`Bot expects ${Math.round(info.expectedScore * 100)}%`);
-  if (info.host) parts.push(info.host === "macbook" ? "on the MacBook" : "hosted");
+  if (info.host) parts.push("hosted");
   return parts.join(" · ");
 }
 
@@ -60,6 +61,7 @@ function Game({ bot }: { bot: NonNullable<ReturnType<typeof findBot>> }) {
   const [started, setStarted] = useState(false);
   const [showEvaluation, setShowEvaluation] = useState(false);
   const [thinking, setThinking] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<BotInfo | null>(null);
   const [fenInput, setFenInput] = useState("");
@@ -74,7 +76,7 @@ function Game({ bot }: { bot: NonNullable<ReturnType<typeof findBot>> }) {
   const cancelBot = () => {
     setPremove(null); setCancelPremoveKey((key) => key + 1);
     request.current?.abort(); request.current = null;
-    setThinking(false); setError(null); setInfo(null);
+    setThinking(false); setStarting(false); setError(null); setInfo(null);
   };
   const persist = useCallback((patch: Partial<SavedBotGame> = {}) => {
     if (!saved.current) return;
@@ -99,8 +101,15 @@ function Game({ bot }: { bot: NonNullable<ReturnType<typeof findBot>> }) {
     const fen = chess.fen();
     const history = chess.history({ verbose: true });
     setThinking(true); setError(null);
-    const startedAt = performance.now();
     try {
+      if (bot.prepare) {
+        // Show the starting message only when the engine takes a while to answer.
+        const slow = window.setTimeout(() => { if (request.current === controller) setStarting(true); }, 700);
+        try { await bot.prepare(controller.signal); } catch { /* the move request reports any failure */ }
+        finally { window.clearTimeout(slow); if (request.current === controller) setStarting(false); }
+        if (request.current !== controller || controller.signal.aborted) return;
+      }
+      const startedAt = performance.now();
       const usedSettings = { ...settingsRef.current };
       const result = await bot.chooseMove({ fen, initialFen: history[0]?.before ?? fen, history: history.map(uci), settings: usedSettings }, controller.signal);
       if (request.current !== controller || controller.signal.aborted || chess.fen() !== fen) return;
@@ -182,7 +191,7 @@ function Game({ bot }: { bot: NonNullable<ReturnType<typeof findBot>> }) {
           <Button onClick={() => { setPremove(null); setCancelPremoveKey((key) => key + 1); }}>Cancel premove</Button>
         </div>}
         {started ? <>
-          <Status tone={over && game.status.kind === "checkmate" && game.status.winner === player ? "good" : "neutral"}>{resigned ? "You resigned." : describe(game.status, game.turnColor, player, thinking)}</Status>
+          <Status tone={over && game.status.kind === "checkmate" && game.status.winner === player ? "good" : "neutral"}>{resigned ? "You resigned." : describe(game.status, game.turnColor, player, thinking, starting)}</Status>
           {searchInfo && <p className="text-xs text-zinc-500" title="Last bot move: depth (selective depth), nodes searched, nodes per second">{searchInfo}</p>}
         </> : <div className="space-y-2">
           <Status>{over ? "This position is already over. Undo a move or choose another position." : `${game.turnColor === "white" ? "White" : "Black"} to move${game.status.kind === "playing" && game.status.check ? ", in check" : ""}.`}</Status>

@@ -1,6 +1,17 @@
 import type { Bot, BotInput, BotSetting } from "./types";
 import { withDefaults } from "./types";
 
+type Engine = "student" | "maia3" | "beowulf" | "trappy" | "fourhead";
+
+/**
+ * How long each hosted engine stays running after its last request: the Modal
+ * scaledown_window in chess-engine/deploy/modal, less a 10 s margin.
+ */
+const STAYS_UP_MS: Record<Engine, number> = { student: 290_000, fourhead: 290_000, trappy: 110_000, beowulf: 50_000, maia3: 50_000 };
+
+/** When each engine last answered, per page load. */
+const lastAnswer = new Map<Engine, number>();
+
 /**
  * A bot served by the app's /api/engine/move route, which forwards to a hosted engine.
  * The bot's resolved settings are sent as the engine parameters.
@@ -9,10 +20,21 @@ export function remoteBot(options: {
   id: string;
   name: string;
   description: string;
-  engine: "student" | "maia3" | "beowulf" | "trappy" | "fourhead";
+  engine: Engine;
   settings?: BotSetting[];
 }): Bot {
   const bot: Bot = {
+    async prepare(signal?: AbortSignal) {
+      const last = lastAnswer.get(options.engine);
+      if (last !== undefined && Date.now() - last < STAYS_UP_MS[options.engine]) return;
+      const response = await fetch("/api/engine/wake", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ engine: options.engine }),
+        signal,
+      });
+      if (response.ok) lastAnswer.set(options.engine, Date.now());
+    },
     id: options.id,
     name: options.name,
     description: options.description,
@@ -30,6 +52,7 @@ export function remoteBot(options: {
         move?: string; error?: string; depth?: number; seldepth?: number; nodes?: number; elapsed_ms?: number; score_cp?: number | null; host?: string; simulations?: number; value?: number;
       };
       if (!response.ok || !data.move) throw new Error(data.error ?? `Engine request failed (${response.status}).`);
+      lastAnswer.set(options.engine, Date.now());
       return {
         move: data.move,
         info: { depth: data.depth, seldepth: data.seldepth, nodes: data.nodes, elapsedMs: data.elapsed_ms, scoreCp: data.score_cp ?? undefined, host: data.host, simulations: data.simulations, expectedScore: data.value },

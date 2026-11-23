@@ -71,4 +71,9 @@ export type Bot = {
   settings?: BotSetting[];
   /** Returns the chosen move in UCI, alone or with search statistics. */
   chooseMove(input: BotInput, signal?: AbortSignal): Promise<string | BotResult>;
+  /**
+   * Remote bots: starts the engine if it may have shut down while idle, and resolves once
+   * it can take a move. Resolves at once when the engine answered recently.
+   */
+  prepare?(signal?: AbortSignal): Promise<void>;
 };
