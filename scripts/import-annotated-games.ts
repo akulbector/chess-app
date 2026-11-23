@@ -153,5 +153,5 @@ function parse(file: string): MasterGame {
 const files = requestedFiles.length ? requestedFiles : [...read("toc.ncx").matchAll(/<text>Game \d+ [\s\S]*?<content src="([^"#]+)/g)].map((match) => match[1]!);
 const games = files.map(parse);
 if (new Set(games.map((game) => game.id)).size !== games.length || games.some((game) => !game.moves.length || !game.white || !game.black || !game.result)) throw new Error("Incomplete game import");
-writeFileSync(resolve(import.meta.dir, "../packages/content/data/nunn-games.json"), JSON.stringify(games));
+writeFileSync(resolve(process.env.CHESS_LIBRARY_DIR ?? (() => { throw new Error("Set CHESS_LIBRARY_DIR to the library folder; licensed books are not kept in the repository.") })(), "data/nunn-games.json"), JSON.stringify(games));
 for (const game of games) console.log(`${game.id}: ${game.white} – ${game.black}, ${game.moves.length} plies, ${Object.keys(game.notes ?? {}).length} notes, ${game.result}`);

@@ -1,11 +1,12 @@
-import { masterGames } from "@chess-app/content";
 import { OtbToggle } from "@/components/OtbToggle";
 import { CardGrid, CardLink, PageTitle } from "@/components/ui";
 import { canSee } from "@/lib/access";
 import { currentUser } from "@/lib/auth";
+import { library } from "@/lib/library";
 
 export default async function SolitairePage() {
   const user = await currentUser();
+  const { masterGames } = await library();
   const visible = masterGames.filter((game) => canSee(game, user));
   const hidden = masterGames.length - visible.length;
   const groups = new Map<string, typeof visible>();

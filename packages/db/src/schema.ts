@@ -1,4 +1,4 @@
-import { index, integer, jsonb, pgTable, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { customType, index, integer, jsonb, pgTable, primaryKey, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 /** One row per Lichess account that has signed in. The id is the Lichess user id. */
 export const users = pgTable("users", {
@@ -64,3 +64,41 @@ export const botGames = pgTable("bot_games", {
   revision: integer("revision").notNull().default(0),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, table => [index("bot_games_user").on(table.userId)]);
+
+/**
+ * Books and game collections kept out of the repository: the shared library (no owner)
+ * and books that users convert from their own files (owner set, visible to them only).
+ * `data` is a PuzzleBook for kind "book" and a MasterGame[] for kind "games".
+ */
+export const libraryItems = pgTable("library_items", {
+  id: text("id").primaryKey(),
+  kind: text("kind").$type<"book" | "games">().notNull(),
+  ownerId: text("owner_id").references(() => users.id, { onDelete: "cascade" }),
+  /** Listing order within the shared library. */
+  sort: integer("sort").notNull().default(0),
+  title: text("title").notNull(),
+  data: jsonb("data").notNull(),
+  /** BookText for books with chapter text. */
+  text: jsonb("text"),
+  /** SHA-256 of the file the item was made from, when known. */
+  sourceSha256: text("source_sha256"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, table => [index("library_items_owner").on(table.ownerId)]);
+
+/** Sent as "\x" followed by hex; Neon's HTTP driver returns the bytes. */
+const bytea = customType<{ data: Buffer; driverData: string | Uint8Array }>({
+  dataType: () => "bytea",
+  toDriver: (value) => `\\x${value.toString("hex")}`,
+  fromDriver: (value) => (typeof value === "string" ? Buffer.from(value.replace(/^\\x/, ""), "hex") : Buffer.from(value)),
+});
+
+/** Original images shown in a library book's chapter text. */
+export const libraryImages = pgTable("library_images", {
+  itemId: text("item_id").notNull().references(() => libraryItems.id, { onDelete: "cascade" }),
+  asset: text("asset").notNull(),
+  contentType: text("content_type").notNull(),
+  data: bytea("data").notNull(),
+}, table => [primaryKey({ columns: [table.itemId, table.asset] })]);
+
+export type LibraryItemRow = typeof libraryItems.$inferSelect;

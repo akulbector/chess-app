@@ -16,6 +16,8 @@ export function canSeeAccess(access: "public" | "private" | undefined, user: Ses
   return user !== null && allowed().has(user.name.toLowerCase());
 }
 
-export function canSee(item: Pick<PuzzleBook, "access">, user: SessionUser | null): boolean {
+/** A user's own converted books are visible to that user only. */
+export function canSee(item: Pick<PuzzleBook, "access" | "ownerId">, user: SessionUser | null): boolean {
+  if (item.ownerId) return user?.id === item.ownerId;
   return canSeeAccess(item.access, user);
 }

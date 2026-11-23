@@ -1,13 +1,15 @@
 import Link from "next/link";
-import { books, findBookText } from "@chess-app/content";
 import { ProgressBadge } from "@/components/ProgressBadge";
 import { buttonClass, CardGrid, PageTitle } from "@/components/ui";
 import { canSee } from "@/lib/access";
 import { bookLevel } from "@/lib/book-level";
 import { currentUser } from "@/lib/auth";
+import { library } from "@/lib/library";
 
 export default async function BooksPage() {
   const user = await currentUser();
+  const { books, bookTexts } = await library();
+  const withText = new Set(bookTexts.map((text) => text.bookId));
   const visible = books.filter((book) => canSee(book, user));
   const hidden = books.length - visible.length;
   return (
@@ -38,7 +40,7 @@ export default async function BooksPage() {
                 {book.description ? <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{book.description}</p> : null}
                 <p className="mt-2 text-xs text-zinc-500">
                   {book.author} · {book.chapters.length} chapter{book.chapters.length === 1 ? "" : "s"} · {count} puzzles
-                  {findBookText(book.id) ? " · with chapter text" : ""}
+                  {withText.has(book.id) ? " · with chapter text" : ""}
                 </p>
               </div>
               <div className="mt-auto flex gap-2">

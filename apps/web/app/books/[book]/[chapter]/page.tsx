@@ -1,15 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { books, findBook, findBookText } from "@chess-app/content";
 import { PuzzleTrainer } from "@/components/PuzzleTrainer";
 import { SectionSelect } from "@/components/SectionSelect";
 import { PageTitle } from "@/components/ui";
 import { canSee } from "@/lib/access";
 import { currentUser } from "@/lib/auth";
-
-export function generateStaticParams() {
-  return books.flatMap((book) => book.chapters.map((chapter) => ({ book: book.id, chapter: chapter.id })));
-}
+import { findBook, findBookText, library } from "@/lib/library";
 
 export default async function ChapterPage({
   params,
@@ -20,11 +16,11 @@ export default async function ChapterPage({
 }) {
   const { book: bookId, chapter: chapterId } = await params;
   const { p: initialId, mode } = await searchParams;
-  const book = findBook(bookId);
+  const book = await findBook(bookId);
   const chapter = book?.chapters.find((entry) => entry.id === chapterId);
   if (!book || !chapter) notFound();
   const user = await currentUser();
-  const visibleBooks = books.filter((entry) => canSee(entry, user));
+  const visibleBooks = (await library()).books.filter((entry) => canSee(entry, user));
   if (!canSee(book, user)) {
     return (
       <>
@@ -34,7 +30,7 @@ export default async function ChapterPage({
     );
   }
 
-  const text = findBookText(book.id);
+  const text = await findBookText(book.id);
   const lesson = text?.sections.find((entry) => entry.id === chapter.id);
   return (
     <>

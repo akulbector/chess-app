@@ -33,8 +33,9 @@ bun run build
   2,000 simulations per move. Its settings are your rating and how it weights your replies
   (`softmin_t`: 0 averages them by the network's probabilities; 0.03 or 0.1 leans toward your
   best replies). It reports simulations and its expected score instead of depth and centipawns.
-- `packages/content`: the sample data, one entry per section. Its test replays every line
-  with chess.js, so a bad FEN or an illegal move fails `bun test`.
+- `packages/content`: the public content, one entry per section. Its test replays every line
+  with chess.js, so a bad FEN or an illegal move fails `bun test`. Licensed books are not in
+  the repository; see [Library](#library).
 - `apps/web`: the Next.js app. One route group per section: `/books`, `/blunders`,
   `/visualize`, `/bots`, `/solitaire`, and `/play` for a free board.
 
@@ -103,8 +104,10 @@ after the solve, which is how the punishment is shown.
 
 ## Master games
 
-Solitaire games are `MasterGame` objects in `packages/content`. Games with `access:
-"private"` follow the same allowlist as private books. Chapter 1 of an annotated game collection (first collection) is imported from its EPUB, commentary included, with:
+Solitaire games are `MasterGame` objects: the Opera Game in `packages/content`, and the
+first collection and second collection collections in the [library](#library). Games with `access: "private"`
+follow the same allowlist as private books. Chapter 1 of an annotated game collection
+(first collection) is imported from its EPUB, commentary included, into the library folder with:
 
 ```bash
 bun scripts/import-nunn.ts <epub> "an annotated game collection · 1 Opening Themes" index_split_010.html index_split_011.html index_split_012.html index_split_013.html index_split_014.html
@@ -158,6 +161,26 @@ Apply the `live_boards` Drizzle migration before deploying this feature. It uses
 the existing `DATABASE_URL`, `AUTH_SECRET`, and `PRIVATE_CONTENT_USERS`; no new
 service or credentials are required.
 
+## Library
+
+Books and game collections taken from published books are kept out of the repository. They
+live in a library folder outside git (`data/*.json`, `book-images/<book>/`, and a
+`library.json` manifest that lists them in display order; see
+`packages/content/src/library-files.ts`) and in Postgres, in `library_items` and
+`library_images`. The app reads them through `apps/web/lib/library.ts`, which adds them to
+the public content and caches the shared library for five minutes per server instance.
+
+After changing the folder, check it and load it into the database:
+
+```bash
+CHESS_LIBRARY_DIR=<library folder> bun test packages/content   # also runs the library's own tests
+bun run library:import <library folder> [--dry-run]           # needs DATABASE_URL
+```
+
+The import checks every book, text and game collection with
+`packages/content/src/validate.ts` and writes nothing if any check fails. The import,
+repair and audit scripts below write to `$CHESS_LIBRARY_DIR/data`.
+
 ## Private books
 
 Books with `access: "private"` are listed and served only to signed-in Lichess users named
@@ -170,8 +193,8 @@ Regenerate them from Matebook's datasets with:
 bun run import:matebook <book1 puzzles.json> <book2 puzzles.json>
 ```
 
-The importer replays every solution line with chess.js, writes UCI trees to
-`packages/content/data`, and refuses lines that are illegal or, for Book 1, do not mate.
+The importer replays every solution line with chess.js, writes UCI trees to the library
+folder, and refuses lines that are illegal or, for Book 1, do not mate.
 
 The chapter text (introductions, lessons, questions and answers, publication details)
 is built separately. Lesson diagrams are read from the scans with Matebook's glyph

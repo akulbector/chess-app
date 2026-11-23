@@ -6,6 +6,8 @@
       "name": "chess-app",
       "dependencies": {
         "@chess-app/chess": "workspace:*",
+        "@chess-app/content": "workspace:*",
+        "@chess-app/db": "workspace:*",
         "@chess-app/puzzles": "workspace:*",
       },
       "devDependencies": {

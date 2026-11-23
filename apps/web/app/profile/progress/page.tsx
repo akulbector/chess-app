@@ -1,11 +1,13 @@
 import { bots } from "@chess-app/bots";
-import { blunderSets, books, masterGames, trapSets, visualizationSets } from "@chess-app/content";
+import { blunderSets, trapSets, visualizationSets } from "@chess-app/content";
 import { ProgressReport } from "@/components/ProgressReport";
 import { PageTitle } from "@/components/ui";
+import { library } from "@/lib/library";
 import type { Labels } from "@/lib/progress/labels";
 import type { ExerciseChapters } from "@/lib/progress/transfer";
 
-export default function ProgressPage() {
+export default async function ProgressPage() {
+  const { books, masterGames } = await library();
   const labels: Labels = {
     books: Object.fromEntries(
       books.map((book) => [

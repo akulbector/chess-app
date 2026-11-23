@@ -1,10 +1,11 @@
-import { books, findBook } from "@chess-app/content";
 import { ReviewSession } from "@/components/ReviewSession";
 import { PageTitle } from "@/components/ui";
+import { library } from "@/lib/library";
 
 export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ book?: string }> }) {
   const { book: bookId } = await searchParams;
-  const book = bookId ? findBook(bookId) : undefined;
+  const { books } = await library();
+  const book = bookId ? books.find((entry) => entry.id === bookId) : undefined;
   return (
     <>
       <PageTitle

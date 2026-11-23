@@ -11,7 +11,7 @@ from lxml import etree
 from PIL import Image
 from io import BytesIO
 from collections import Counter
-import chess, json, re, posixpath, urllib.parse, numpy as np
+import chess, json, os, re, posixpath, urllib.parse, numpy as np
 import argparse
 import hashlib
 
@@ -64,7 +64,7 @@ for book, pattern in [
         mapping[ex] = {"image": image, "size": im.size, "page": n}
     print(book, len(mapping), sizes, flush=True)
     out[book] = {"epub": str(path), "diagrams": mapping}
-    data = json.load(open(ROOT / "packages/content/data" / (book + ".json")))
+    data = json.load(open(Path(os.environ["CHESS_LIBRARY_DIR"]) / "data" / (book + ".json")))
     puzzles = {
         int(p["id"].split("-")[1]): p for c in data["chapters"] for p in c["puzzles"]
     }

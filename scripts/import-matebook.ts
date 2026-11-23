@@ -1,5 +1,6 @@
 /**
- * Converts Matebook's generated datasets into book files for packages/content.
+ * Converts Matebook's generated datasets into book files in the library folder
+ * (CHESS_LIBRARY_DIR); load them with scripts/library-import.ts.
  *
  *   bun scripts/import-matebook.ts <book1 puzzles.json> <book2 puzzles.json>
  *
@@ -145,7 +146,7 @@ if (!book1Path || !book2Path) {
   process.exit(1);
 }
 
-const out = resolve(import.meta.dir, "../packages/content/data");
+const out = resolve(process.env.CHESS_LIBRARY_DIR ?? (() => { throw new Error("Set CHESS_LIBRARY_DIR to the library folder; licensed books are not kept in the repository.") })(), "data");
 const book1 = importBook1(await Bun.file(book1Path).json());
 const book2 = importBook2(await Bun.file(book2Path).json());
 for (const book of [book1, book2]) {

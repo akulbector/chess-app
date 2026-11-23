@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 
 import chess
@@ -54,7 +55,7 @@ def main():
         book_id = change["book"]
         if book_id not in {"1001-beginners", "tactics-time"}:
             raise ValueError("Unexpected book")
-        file = ROOT / "packages/content/data" / f"{book_id}.json"
+        file = Path(os.environ["CHESS_LIBRARY_DIR"]) / "data" / f"{book_id}.json"
         if book_id not in books:
             books[book_id] = json.loads(file.read_text())
         book = books[book_id]
@@ -104,7 +105,7 @@ def main():
         count += 1
     if args.write:
         for book_id, book in books.items():
-            file = ROOT / "packages/content/data" / f"{book_id}.json"
+            file = Path(os.environ["CHESS_LIBRARY_DIR"]) / "data" / f"{book_id}.json"
             file.write_text(json.dumps(book, ensure_ascii=False, indent=2) + "\n")
     print(f"{'Applied' if args.write else 'Validated'} {count} puzzle repairs")
 

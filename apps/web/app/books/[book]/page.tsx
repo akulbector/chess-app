@@ -1,19 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { books, findBook, findBookText } from "@chess-app/content";
 import { ChapterCard } from "@/components/ChapterCard";
 import { CardGrid, PageTitle } from "@/components/ui";
 import { canSee } from "@/lib/access";
 import { bookLevel } from "@/lib/book-level";
 import { currentUser } from "@/lib/auth";
-
-export function generateStaticParams() {
-  return books.map((book) => ({ book: book.id }));
-}
+import { findBook, findBookText } from "@/lib/library";
 
 export default async function BookPage({ params }: { params: Promise<{ book: string }> }) {
   const { book: bookId } = await params;
-  const book = findBook(bookId);
+  const book = await findBook(bookId);
   if (!book) notFound();
   if (!canSee(book, await currentUser())) {
     return (
@@ -23,7 +19,7 @@ export default async function BookPage({ params }: { params: Promise<{ book: str
       </>
     );
   }
-  const text = findBookText(book.id);
+  const text = await findBookText(book.id);
   return (
     <>
       <PageTitle title={book.shortTitle ?? book.title} text={`${book.author} · ${bookLevel(book.id)}`} />

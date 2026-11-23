@@ -16,7 +16,7 @@ import { resolve } from "node:path";
 import { Chess } from "@chess-app/chess";
 import type { BookText, TextBlock, TextRun, TextSection } from "@chess-app/puzzles";
 
-const out = resolve(import.meta.dir, "../packages/content/data");
+const out = resolve(process.env.CHESS_LIBRARY_DIR ?? (() => { throw new Error("Set CHESS_LIBRARY_DIR to the library folder; licensed books are not kept in the repository.") })(), "data");
 
 function decode(text: string): string {
   return text

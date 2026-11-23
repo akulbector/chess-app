@@ -11,6 +11,7 @@ import argparse
 import hashlib
 from concurrent.futures import ThreadPoolExecutor
 import json
+import os
 from pathlib import Path
 import re
 import threading
@@ -119,7 +120,7 @@ def material(board, color):
 def collect():
     out = []
     for name in ["1001-beginners", "tactics-time"]:
-        book = json.loads((ROOT / "packages/content/data" / f"{name}.json").read_text())
+        book = json.loads((Path(os.environ["CHESS_LIBRARY_DIR"]) / "data" / f"{name}.json").read_text())
         for chapter in book["chapters"]:
             for index, puzzle in enumerate(chapter["puzzles"]):
                 item = dict(

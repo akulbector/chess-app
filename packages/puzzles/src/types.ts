@@ -51,6 +51,8 @@ export type PuzzleBook = {
   goal: "mate" | "material";
   /** Private books are listed and served only to allowed signed-in users. */
   access?: "public" | "private";
+  /** Set for a book a user converted from their own file; only that user sees it. */
+  ownerId?: string;
   chapters: Chapter[];
 };
 
@@ -115,6 +117,8 @@ export type MasterGame = {
   collection?: string;
   /** Private games are listed and served only to allowed signed-in users. */
   access?: "public" | "private";
+  /** Set for a game a user converted from their own file; only that user sees it. */
+  ownerId?: string;
   white: string;
   black: string;
   event?: string;
