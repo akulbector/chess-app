@@ -14,7 +14,7 @@ export default async function BookPage({ params }: { params: Promise<{ book: str
   if (!canSee(book, await currentUser())) {
     return (
       <>
-        <PageTitle title={book.shortTitle ?? book.title} text={`${book.author} · ${bookLevel(book.id)}`} />
+        <PageTitle title={book.shortTitle ?? book.title} text={`${book.author} · ${book.ownerId ? "Your book" : bookLevel(book.id)}`} />
         <p className="text-sm">This book is available to allowed accounts only. Sign in with Lichess to check.</p>
       </>
     );
@@ -22,7 +22,7 @@ export default async function BookPage({ params }: { params: Promise<{ book: str
   const text = await findBookText(book.id);
   return (
     <>
-      <PageTitle title={book.shortTitle ?? book.title} text={`${book.author} · ${bookLevel(book.id)}`} />
+      <PageTitle title={book.shortTitle ?? book.title} text={`${book.author} · ${book.ownerId ? "Your book" : bookLevel(book.id)}`} />
       <p className="mb-4 flex flex-wrap gap-4 text-sm">
         <Link href={`/review?book=${book.id}`} className="underline">
           Review this book

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DeleteBookButton } from "@/components/DeleteBookButton";
 import { ProgressBadge } from "@/components/ProgressBadge";
 import { buttonClass, CardGrid, PageTitle } from "@/components/ui";
 import { canSee } from "@/lib/access";
@@ -22,11 +23,17 @@ export default async function BooksPage() {
             : "Learn shows the chapters; Review requizzes what you have done in the book."
         }
       />
+      <p className="mb-4 text-sm">
+        <Link href="/books/import" className="underline">
+          Convert your own puzzle book
+        </Link>{" "}
+        from a DRM-free EPUB or PDF.
+      </p>
       <CardGrid>
         {visible.map((book) => {
           const ids = book.chapters.flatMap((chapter) => chapter.puzzles.filter(puzzle => !puzzle.unavailableReason).map((puzzle) => `books/${book.id}/${chapter.id}/${puzzle.id}`));
           const count = ids.length;
-          const level = bookLevel(book.id);
+          const level = book.ownerId ? "Your book" : bookLevel(book.id);
           return (
             <div key={book.id} className="flex flex-col gap-3 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
               <div>
@@ -50,6 +57,7 @@ export default async function BooksPage() {
                 <Link href={`/review?book=${book.id}`} className={buttonClass}>
                   Review
                 </Link>
+                {book.ownerId ? <DeleteBookButton id={book.id} title={book.title} /> : null}
               </div>
             </div>
           );

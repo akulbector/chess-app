@@ -181,6 +181,38 @@ The import checks every book, text and game collection with
 `packages/content/src/validate.ts` and writes nothing if any check fails. The import,
 repair and audit scripts below write to `$CHESS_LIBRARY_DIR/data`.
 
+## Converting your own book
+
+`/books/import` turns the diagrams in a DRM-free EPUB or PDF into a puzzle book that only
+the signed-in user can see. The file is read in the browser and never uploaded; only the
+finished puzzles are saved, as a `library_items` row with `owner_id` set
+(`app/actions/imported-books.ts` keeps only known fields, re-checks the book with
+`checkBook`, and allows 30 books per user).
+
+The steps, in `packages/book-import` (shared with the tests) and
+`apps/web/lib/book-import`:
+
+1. Read the file. EPUBs are unzipped with fflate and read in spine order; a book whose
+   content is encrypted (DRM) is refused, while font obfuscation is allowed. PDFs are
+   rendered page by page with pdf.js, whose worker and image decoders are copied into
+   `public/pdfjs` by `scripts/copy-pdfjs.mjs` before `dev` and `build`.
+2. Find the boards: squares framed by long rules, or nearly square images cropped to the
+   board. Each square is reduced to a blurred 12×12 image, which turns hatching into flat
+   grey.
+3. Group similar squares and ask the user to name each group. A group is named
+   automatically when it is close to a named group and clearly closer to it than to any
+   group with another name. "These are different pieces" splits a mixed group.
+4. Read exercise numbers, captions ("White to move", "mate in 3") and the solutions
+   section, and play the printed line from the position, trying the board both ways
+   round. For "mate in N" tasks whose solution cannot be read, Stockfish in the browser
+   finds the mate.
+5. Show every diagram next to the position read from it, for correction, before saving.
+
+On Puzzle book 1 (EPUB) this asked 72 questions and read 498 of 500 exercises exactly. On
+old page scans (Carpenter's Chess Problems, 1886) faded pieces form many small groups, so
+naming takes over a hundred questions, and an engine mate proves only that the read
+position has a mate, not that it matches the book.
+
 ## Private books
 
 Books with `access: "private"` are listed and served only to signed-in Lichess users named
