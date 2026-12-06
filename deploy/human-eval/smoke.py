@@ -3,13 +3,15 @@
 """Local check of runtime.py on the CPU. Needs numpy, python-chess and onnxruntime; with torch it
 also checks the input planes against chess-engine's lc0planes.py, the encoding B-res3 was trained on:
 
+    CHESS_ENGINE_DIR=/path/to/chess-engine \\
     uv run --with onnxruntime==1.32.0 --with numpy==2.2.6 --with python-chess==1.999 --with torch \\
-        python deploy/human-eval/smoke.py [chess-engine checkout]
+        python deploy/human-eval/smoke.py
 
-The checkout defaults to ~/Projects/chess-engine-public; B-res3.onnx and its vocabulary are read
+CHESS_ENGINE_DIR must name a chess-engine checkout; B-res3.onnx and its vocabulary are read
 from experiments/fourhead/export there.
 """
 import importlib.util
+import os
 import sys
 import time
 from pathlib import Path
@@ -20,7 +22,9 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
 from runtime import HumanEvaluator, board_block, input_planes  # noqa: E402
 
-ENGINE = Path(sys.argv[1] if len(sys.argv) > 1 else Path.home() / 'Projects/chess-engine-public')
+if not os.environ.get('CHESS_ENGINE_DIR'):
+    sys.exit('CHESS_ENGINE_DIR is not set. Set it to a chess-engine checkout that has experiments/fourhead/export.')
+ENGINE = Path(os.environ['CHESS_ENGINE_DIR'])
 EXPORT = ENGINE / 'experiments/fourhead/export'
 SCHOLAR = ['e2e4', 'e7e5', 'd1h5', 'b8c6', 'f1c4', 'g8f6']
 

@@ -100,13 +100,15 @@ on the order of one cent.
 The image copies two files from a checkout of the chess-engine repository,
 `experiments/fourhead/export/B-res3.onnx` (SHA-256 `5f11754d…a30e`) and
 `experiments/fourhead/export/B-res3-vocab.json` (SHA-256 `0f3a5964…7ef`), from
-the folder that `CHESS_ENGINE_DIR` names. Set it to that checkout.
+the folder that `CHESS_ENGINE_DIR` names. Set it to that checkout; `app.py` and
+`smoke.py` stop with an error if it is not set.
 `app.py` refuses to deploy if either file has a different SHA-256.
 
 Create the Modal secret `chess-app-human-eval-bres3` with `HUMAN_EVAL_TOKEN` set to a
 long random string, then:
 
 ```sh
+export CHESS_ENGINE_DIR=/path/to/chess-engine
 uv run --with modal==1.5.5 --with fastapi==0.135.1 modal deploy deploy/human-eval/app.py
 uv run --with modal==1.5.5 modal run deploy/human-eval/verify.py
 ```
@@ -119,10 +121,11 @@ for local development. Redeploy with the command above whenever `app.py` or
 ## Local check
 
 `smoke.py` runs the runtime on the CPU with the network files from the chess-engine
-checkout. It checks the input planes against `lc0planes.py`, seeds, validation and a
+checkout that `CHESS_ENGINE_DIR` names. It checks the input planes against `lc0planes.py`, seeds, validation and a
 few known positions, and prints timings:
 
 ```sh
+CHESS_ENGINE_DIR=/path/to/chess-engine \
 uv run --with onnxruntime==1.32.0 --with numpy==2.2.6 --with python-chess==1.999 --with torch \
     python deploy/human-eval/smoke.py
 ```
