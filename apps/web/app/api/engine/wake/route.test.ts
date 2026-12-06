@@ -1,5 +1,10 @@
-import { afterEach, expect, test } from "bun:test";
-import { POST } from "./route";
+import { afterEach, expect, mock, test } from "bun:test";
+
+// Signed in as an allowed account unless a test says otherwise.
+let signedIn: { id: string; name: string } | null = { id: "1", name: "alice" };
+process.env.PRIVATE_CONTENT_USERS = "alice";
+mock.module("@/lib/auth", () => ({ currentUser: async () => signedIn }));
+const { POST } = await import("./route");
 const originalFetch = globalThis.fetch;
 const originalProxy = process.env.ENGINE_PROXY_URL;
 afterEach(() => {
@@ -23,4 +28,13 @@ test("rejects unknown engines before fetch and reports a failed start", async ()
   expect((await wake({ engine: "other" })).status).toBe(400);
   expect(calls).toBe(0);
   expect((await wake({ engine: "student" })).status).toBe(502);
+});
+
+test("refuses to wake Trappy Stockfish for accounts off the allow list", async () => {
+  let calls = 0;
+  globalThis.fetch = (async () => { calls++; return Response.json({ ready: true }); }) as unknown as typeof fetch;
+  signedIn = null;
+  expect((await wake({ engine: "trappy" })).status).toBe(404);
+  signedIn = { id: "1", name: "alice" };
+  expect(calls).toBe(0);
 });

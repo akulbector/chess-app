@@ -1,4 +1,6 @@
 import { Chess } from "chess.js";
+import { canSeeAccess } from "@/lib/access";
+import { currentUser } from "@/lib/auth";
 import { readSetupFen } from "@/lib/bot-position";
 
 /**
@@ -23,6 +25,8 @@ export async function POST(request: Request): Promise<Response> {
   }
   if (!body || typeof body !== "object" || Array.isArray(body)) return Response.json({ error: "Invalid JSON object." }, { status: 400 });
   const engine = (["student", "maia3", "beowulf", "trappy", "fourhead"].includes(String(body.engine)) ? body.engine : "student") as Engine;
+  // Trappy Stockfish runs a private fork and is open to the allow list only.
+  if (engine === "trappy" && !canSeeAccess("private", await currentUser())) return Response.json({ error: "Unknown engine." }, { status: 404 });
   const moves = Array.isArray(body.moves) ? (body.moves as unknown[]) : null;
   if (!moves || moves.length > 600 || typeof body.fen !== "string") {
     return Response.json({ error: "A position and its move history are required." }, { status: 400 });

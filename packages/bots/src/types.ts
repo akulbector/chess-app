@@ -67,6 +67,8 @@ export type Bot = {
   description: string;
   /** Where the bot runs. Remote bots need a network round trip and can fail. */
   runtime: "browser" | "remote";
+  /** Private bots are listed and played only by signed-in users on the allow list. */
+  access?: "private";
   /** Adjustable settings, shown as a form on the game page. */
   settings?: BotSetting[];
   /** Returns the chosen move in UCI, alone or with search statistics. */

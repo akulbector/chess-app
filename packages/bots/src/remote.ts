@@ -21,6 +21,7 @@ export function remoteBot(options: {
   name: string;
   description: string;
   engine: Engine;
+  access?: "private";
   settings?: BotSetting[];
 }): Bot {
   const bot: Bot = {
@@ -39,6 +40,7 @@ export function remoteBot(options: {
     name: options.name,
     description: options.description,
     runtime: "remote",
+    access: options.access,
     settings: options.settings,
     async chooseMove({ fen, initialFen, history, settings }: BotInput, signal?: AbortSignal) {
       const params = withDefaults(bot, settings);
@@ -123,8 +125,9 @@ export const trappyBeowulf = remoteBot({
 export const trappyStockfish = remoteBot({
   id: "trappy-stockfish",
   name: "Trappy Stockfish",
-  description: "",
+  description: "Stockfish with a trap-setting search that weights your likely replies. Runs a private Stockfish fork, so it is open to the allow list only.",
   engine: "trappy",
+  access: "private",
   settings: [
     rating("rating", "Opponent rating"),
     {

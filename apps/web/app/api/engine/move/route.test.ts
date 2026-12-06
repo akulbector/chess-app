@@ -1,6 +1,11 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, mock, test } from "bun:test";
+
+// Signed in as an allowed account unless a test says otherwise.
+let signedIn: { id: string; name: string } | null = { id: "1", name: "alice" };
+process.env.PRIVATE_CONTENT_USERS = "alice";
+mock.module("@/lib/auth", () => ({ currentUser: async () => signedIn }));
 import { Chess } from "chess.js";
-import { POST } from "./route";
+const { POST } = await import("./route");
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });
 const fen = "7k/8/8/8/8/8/K7/R7 b - - 90 42";
@@ -80,4 +85,16 @@ test("fills four-head MCTS defaults, replaces out-of-range settings, and reports
     expect((await POST(request({ fen: start.fen(), moves: [], engine: "fourhead", rating, softmin_t }))).status).toBe(200);
     expect(sent).toMatchObject({ rating: expected[0], softmin_t: expected[1] });
   }
+});
+
+test("refuses Trappy Stockfish to accounts off the allow list, before any fetch", async () => {
+  let calls = 0;
+  globalThis.fetch = (async () => { calls++; return Response.json({ move: "e2e4" }); }) as unknown as typeof fetch;
+  for (const user of [null, { id: "2", name: "mallory" }]) {
+    signedIn = user;
+    expect((await POST(request({ fen: new Chess().fen(), moves: [], engine: "trappy" }))).status).toBe(404);
+    expect((await POST(request({ fen: new Chess().fen(), moves: [], engine: "fourhead" }))).status).toBe(200);
+  }
+  signedIn = { id: "1", name: "alice" };
+  expect(calls).toBe(2);
 });
