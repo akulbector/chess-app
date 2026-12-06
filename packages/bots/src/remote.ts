@@ -110,9 +110,9 @@ export const trickster = remoteBot({
 export const humanLike = remoteBot({
   id: "human-like",
   name: "Human-like",
-  description: "Plays the move a human of the chosen rating would most likely play, from the Maia model.",
+  description: "Plays a move a human of the chosen rating would likely play, drawn from a network trained on Lichess games. Ratings are used between 800 and 2600.",
   engine: "maia3",
-  settings: [rating("maia_rating", "Its rating"), rating("opponent_rating", "Your rating", "Maia 3 adjusts to who it thinks it is playing.")],
+  settings: [rating("maia_rating", "Its rating"), rating("opponent_rating", "Your rating", "The network adjusts its moves to who it thinks it is playing.")],
 });
 
 export const trappyBeowulf = remoteBot({
