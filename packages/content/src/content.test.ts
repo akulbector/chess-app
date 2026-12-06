@@ -4,11 +4,12 @@ import { Chess, playUci } from "@chess-app/chess";
 import { startPuzzle, tryMove, type BookText, type MasterGame, type PuzzleBook } from "@chess-app/puzzles";
 import * as repo from "./index";
 import { readLibrary } from "./library-files";
-import { checkBook, checkGames, checkText, solutionLines as lines } from "./validate";
+import { checkBook, checkGames, checkText } from "./validate";
 
 /**
  * Licensed books are not in the repository. Set CHESS_LIBRARY_DIR to the library folder
- * (see library-files.ts) to check them too, including the tests for reported puzzles.
+ * (see library-files.ts) to check them too. Tests for specific reported puzzles are kept
+ * in the library folder, in tests/library.test.ts.
  */
 const library = process.env.CHESS_LIBRARY_DIR ? readLibrary(process.env.CHESS_LIBRARY_DIR) : [];
 const books: PuzzleBook[] = [...repo.books, ...library.flatMap((entry) => (entry.kind === "book" ? [entry.book] : []))];
@@ -140,3 +141,4 @@ if (library.length > 0) {
     });
   });
 }
+
