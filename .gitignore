@@ -53,3 +53,6 @@ next-env.d.ts
 __pycache__/
 *.py[cod]
 /apps/web/public/pdfjs
+
+# Claude Code local settings
+.claude/
