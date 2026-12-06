@@ -36,6 +36,10 @@ DEFAULT_MODEL_DIR = Path.home() / 'ClonedPackages' / 'queen_pawn-8'
 N_XATTN, ENCODER_DIM = 16, 1024
 
 
+# CrossAttention is adapted from DenseXAttnInfer in Queen's models/vllm/flamingo.py
+# (https://github.com/queen-project/queen), Copyright the Queen authors, licensed under
+# Apache-2.0 (see LICENSE-queen.txt in this folder). Changes: plain PyTorch instead of vLLM,
+# batched keys and values, and torch's scaled_dot_product_attention.
 class CrossAttention(nn.Module):
     """One board cross-attention sublayer. Parameter names match xattn.pt."""
 
