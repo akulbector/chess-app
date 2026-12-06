@@ -1,4 +1,10 @@
 Stockfish.js 19, lite single-threaded WASM build, from
-https://github.com/nmrugg/stockfish.js (release v19.0.0).
-Stockfish is licensed under the GNU General Public License v3:
-https://github.com/official-stockfish/Stockfish/blob/master/Copying.txt
+https://github.com/nmrugg/stockfish.js (release v19.0.0). It runs as a separate
+program in a web worker; the app talks to it over the UCI text protocol.
+
+Stockfish and Stockfish.js are licensed under the GNU General Public License,
+version 3. The full text is in COPYING.txt in this folder.
+
+Source code for these exact files:
+https://github.com/nmrugg/stockfish.js/releases/tag/v19.0.0
+Stockfish itself: https://github.com/official-stockfish/Stockfish
