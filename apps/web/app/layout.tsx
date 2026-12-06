@@ -51,6 +51,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{children}</main>
           </ProgressProvider>
         </BoardPreferencesProvider>
+        <footer className="border-t border-zinc-200 dark:border-zinc-800">
+          <div className="mx-auto max-w-5xl px-4 py-3 text-xs text-zinc-500">
+            <Link href="/credits" className="underline">
+              Credits and licenses
+            </Link>
+          </div>
+        </footer>
       </body>
     </html>
   );

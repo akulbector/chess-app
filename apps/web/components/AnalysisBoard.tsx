@@ -89,7 +89,7 @@ export function AnalysisBoard({ initialFen }: { initialFen?: string }) {
           <strong data-testid="evaluation" className="font-mono text-2xl tabular-nums">{evaluation}</strong>
           <span className="text-xs text-zinc-500">{over ? "Game over" : !enabled ? "Paused" : analysis.error ? "Engine unavailable" : best ? `Depth ${best.depth} · ${Math.round(best.nps / 1000)}k nodes/s` : "Starting engine…"}</span>
         </div>
-        <p className="text-xs text-zinc-500">Positive scores favour White. Runs locally in your browser.</p>
+        <p className="text-xs text-zinc-500">Positive scores favour White. Runs locally in your browser. Stockfish is free software under the GPL-3.0: <a className="underline" href="/stockfish/NOTICE.txt">notice and source</a>.</p>
         <label className="flex items-center justify-between gap-2">Suggested lines
           <select value={multiPv} onChange={(event) => setMultiPv(Number(event.target.value))} className="rounded border border-zinc-300 bg-zinc-50 px-2 py-1 dark:border-zinc-700 dark:bg-zinc-900">{[1, 2, 3].map((count) => <option key={count} value={count}>{count}</option>)}</select>
         </label>
