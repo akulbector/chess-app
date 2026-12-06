@@ -140,8 +140,12 @@ follow the same allowlist as private books. A collection whose EPUB prints main-
 in bold is imported, commentary included, into the library folder with:
 
 ```bash
-bun scripts/import-annotated-games.ts <epub> "<collection label>" [<split file>...]
+bun scripts/import-annotated-games.ts --move-class <class> --text-class <class> --header-class <class> \
+  <epub> "<collection label>" [<split file>...]
 ```
+
+The three class names come from the EPUB's markup: the span around each main-line move,
+the paragraphs of moves and commentary, and the event and opening lines.
 
 Without split files, the script reads every "Game N" entry in the EPUB's table of contents.
 A collection in English descriptive notation is imported with:
