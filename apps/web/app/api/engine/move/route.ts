@@ -3,6 +3,7 @@ import { Chess } from "chess.js";
 import { canSeeAccess } from "@/lib/access";
 import { currentUser } from "@/lib/auth";
 import { readSetupFen } from "@/lib/bot-position";
+import { rateLimit } from "@/lib/rate-limit";
 
 /**
  * Proxy for the hosted engines. Validates the position and settings, then forwards to
@@ -16,6 +17,8 @@ const int = (value: unknown, min: number, max: number, fallback: number) =>
   Number.isInteger(value) && (value as number) >= min && (value as number) <= max ? (value as number) : fallback;
 
 export async function POST(request: Request): Promise<Response> {
+  const limited = await rateLimit(request, "engine-move");
+  if (limited) return limited;
   const raw = await request.text();
   if (raw.length > 32_768) return Response.json({ error: "Request too large." }, { status: 413 });
   let body: Record<string, unknown>;

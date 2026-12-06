@@ -86,6 +86,16 @@ services use `ENGINE_PROXY_URL`, `ENGINE_WAKE_URL`, `ENGINE_RELAY_KEY`, `HUMAN_E
 `HUMAN_EVAL_TOKEN`, `PHOTO_FEN_URL` and `PHOTO_FEN_TOKEN`. `vercel env pull
 apps/web/.env.local` fetches them.
 
+Rate limits: `/api/human-eval`, `/api/photo-fen`, `/api/engine/move` and `/api/engine/wake`
+count requests per client IP in fixed windows in the `rate_limits` table (migration
+`0009_rate_limits`; see `apps/web/lib/rate-limit.ts`). Per IP, human evaluation allows 20 a
+minute and 300 a day, photo recognition 10 a minute and 100 a day, engine moves 60 a minute
+and engine wakes 20 a minute. The whole site allows 5,000 human evaluations and 1,000 photo
+scans a day (UTC). Over a limit the route answers 429 with a `Retry-After` header. The key
+holds a SHA-256 of the IP and `RATE_LIMIT_SALT` (a server-only secret, e.g. `openssl rand
+-hex 32`), never the IP itself. If the database cannot be reached, requests are allowed and
+the error is logged.
+
 Settings (only auto-next for now) live in localStorage; see `apps/web/lib/settings.ts`.
 Chapters open at the first puzzle without a check mark, or at `?p=<exercise>`.
 

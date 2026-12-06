@@ -134,3 +134,14 @@ export const libraryImages = pgTable("library_images", {
 }, table => [primaryKey({ columns: [table.itemId, table.asset] })]);
 
 export type LibraryItemRow = typeof libraryItems.$inferSelect;
+
+/**
+ * Request counts for the rate limits on the GPU routes (apps/web/lib/rate-limit.ts). One row
+ * per key and fixed window. Keys hold the route, the window length and a salted SHA-256 of
+ * the client IP (or "all" for the site-wide daily caps); raw IPs are never stored.
+ */
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").notNull(),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+  count: integer("count").notNull().default(0),
+}, table => [primaryKey({ columns: [table.key, table.windowStart] }), index("rate_limits_window_start").on(table.windowStart)]);

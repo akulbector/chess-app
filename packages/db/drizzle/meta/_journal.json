@@ -64,6 +64,13 @@
       "when": 1796575873828,
       "tag": "0008_live_rooms",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796587312039,
+      "tag": "0009_rate_limits",
+      "breakpoints": true
     }
   ]
 }

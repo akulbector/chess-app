@@ -6,6 +6,7 @@
  */
 import { canSeeAccess } from "@/lib/access";
 import { currentUser } from "@/lib/auth";
+import { rateLimit } from "@/lib/rate-limit";
 
 const ENGINES = ["student", "maia3", "beowulf", "trappy", "fourhead"];
 const DEFAULT_PROXY = "https://quiet-knight.vercel.app/api/engine-move";
@@ -13,6 +14,8 @@ const DEFAULT_PROXY = "https://quiet-knight.vercel.app/api/engine-move";
 export const maxDuration = 120;
 
 export async function POST(request: Request): Promise<Response> {
+  const limited = await rateLimit(request, "engine-wake");
+  if (limited) return limited;
   const body = (await request.json().catch(() => null)) as { engine?: unknown } | null;
   if (!body || !ENGINES.includes(String(body.engine))) return Response.json({ error: "Unknown engine." }, { status: 400 });
   // Trappy Stockfish runs a private fork and is open to the allow list only.

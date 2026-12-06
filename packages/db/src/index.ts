@@ -4,7 +4,7 @@ import { drizzle, type NeonHttpDatabase } from "drizzle-orm/neon-http";
 import * as schema from "./schema";
 
 export * from "./schema";
-export { and, asc, count, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+export { and, asc, count, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 
 let cached: NeonHttpDatabase<typeof schema> | undefined;
 
