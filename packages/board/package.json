@@ -11,8 +11,7 @@
   },
   "scripts": { "typecheck": "tsc --noEmit" },
   "dependencies": {
-    "@chess-app/chess": "workspace:*",
-    "chessground": "^9.2.1"
+    "@chess-app/chess": "workspace:*"
   },
   "peerDependencies": {
     "react": "^19",

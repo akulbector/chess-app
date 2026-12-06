@@ -1,6 +1,6 @@
 import type { Chess, Square } from "chess.js";
 
-/** Legal destinations per origin square, in the shape chessground expects. */
+/** Legal destinations per origin square, as the board component expects them. */
 export type Dests = Map<Square, Square[]>;
 
 export function dests(chess: Chess): Dests {

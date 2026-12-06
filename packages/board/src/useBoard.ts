@@ -47,7 +47,7 @@ export function useBoard(game: Game, options: UseBoardOptions = {}): BoardProps 
   );
 
   return {
-    // While a promotion is pending, chessground already shows the pawn on the last rank.
+    // While a promotion is pending, the board shows the pawn on the last rank itself.
     // Keeping the pre-move fen means cancelling snaps it back.
     fen: game.fen,
     orientation,

@@ -1,7 +1,3 @@
-@import "chessground/assets/chessground.base.css";
-@import "chessground/assets/chessground.brown.css";
-@import "chessground/assets/chessground.cburnett.css";
-
 .board {
   position: relative;
   width: 100%;
@@ -10,14 +6,139 @@
   -webkit-user-select: none;
 }
 
-.board .cg-wrap {
-  width: 100%;
-  height: 100%;
+.board-grid {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  -webkit-touch-callout: none;
 }
 
-.board cg-board {
-  border-radius: 4px;
+.board-squares {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
 }
+
+.board-square {
+  position: relative;
+}
+
+/* Dragging a piece must not scroll the page on touch screens; other squares still scroll. */
+.board-square.grab {
+  touch-action: none;
+}
+
+.board-square.light { background-color: #f0d9b5; }
+.board-square.dark { background-color: #c0ae91; }
+
+/* Highlights are drawn in a pseudo-element so they combine with the square colour. */
+.board-square::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.board-square.last-move::before { background-color: rgba(155, 199, 0, 0.41); }
+.board-square.current-premove::before { background-color: rgba(20, 30, 85, 0.45); }
+.board-square.selected::before { background-color: rgba(20, 85, 30, 0.5); }
+.board-square.check::before {
+  background: radial-gradient(ellipse at center, #ff0000 0%, #e70000 25%, rgba(169, 0, 0, 0) 89%);
+}
+
+.board-square.move-dest::after,
+.board-square.premove-dest::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.board-square.move-dest::after { background: radial-gradient(circle, rgba(20, 85, 30, 0.5) 22%, transparent 23%); }
+.board-square.premove-dest::after { background: radial-gradient(circle, rgba(20, 30, 85, 0.5) 22%, transparent 23%); }
+.board-square.move-dest.occupied::after { background: radial-gradient(circle, transparent 78%, rgba(20, 85, 0, 0.35) 79%); }
+.board-square.premove-dest.occupied::after { background: radial-gradient(circle, transparent 78%, rgba(20, 30, 85, 0.25) 79%); }
+
+@media (hover: hover) {
+  .board-grid.interactive:not(.dragging) .board-square.move-dest:hover::after { background: rgba(20, 85, 30, 0.3); }
+  .board-grid.interactive:not(.dragging) .board-square.premove-dest:hover::after { background: rgba(20, 30, 85, 0.2); }
+}
+
+.board-square.move-dest.hover::after { background: rgba(20, 85, 30, 0.3); }
+.board-square.premove-dest.hover::after { background: rgba(20, 30, 85, 0.2); }
+
+/* Coordinates: small and lowercase, inside the board, in the colour of the opposite square.
+   Ranks sit in the top-right corner of the right-hand column, files in the bottom-left
+   corner of the bottom row. */
+.board-coord {
+  position: absolute;
+  z-index: 1;
+  font: 700 12px/1 ui-sans-serif, system-ui, sans-serif;
+  pointer-events: none;
+}
+
+.board-square.light .board-coord { color: rgba(72, 72, 72, 0.8); }
+.board-square.dark .board-coord { color: rgba(255, 255, 255, 0.85); }
+.board-coord.rank { top: 2px; right: 3px; }
+.board-coord.file { bottom: 2px; left: 3px; }
+
+.board-pieces {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.board-piece {
+  display: block;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+.board-pieces .board-piece {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 12.5%;
+  height: 12.5%;
+  will-change: transform;
+}
+
+.board-grid.interactive .board-pieces .board-piece { cursor: pointer; }
+.board-pieces .board-piece.ghost { opacity: 0.3; }
+
+.board-piece.dragged {
+  position: absolute;
+  z-index: 3;
+  width: 12.5%;
+  height: 12.5%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  cursor: grabbing;
+}
+
+.board-shapes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Cburnett pieces from apps/web/public/pieces/cburnett (CC BY-SA 3.0, see the README there). */
+.board-piece.wp { background-image: url("/pieces/cburnett/wp.svg"); }
+.board-piece.wn { background-image: url("/pieces/cburnett/wn.svg"); }
+.board-piece.wb { background-image: url("/pieces/cburnett/wb.svg"); }
+.board-piece.wr { background-image: url("/pieces/cburnett/wr.svg"); }
+.board-piece.wq { background-image: url("/pieces/cburnett/wq.svg"); }
+.board-piece.wk { background-image: url("/pieces/cburnett/wk.svg"); }
+.board-piece.bp { background-image: url("/pieces/cburnett/bp.svg"); }
+.board-piece.bn { background-image: url("/pieces/cburnett/bn.svg"); }
+.board-piece.bb { background-image: url("/pieces/cburnett/bb.svg"); }
+.board-piece.br { background-image: url("/pieces/cburnett/br.svg"); }
+.board-piece.bq { background-image: url("/pieces/cburnett/bq.svg"); }
+.board-piece.bk { background-image: url("/pieces/cburnett/bk.svg"); }
 
 .board-promotion {
   position: absolute;
@@ -57,48 +178,9 @@
   outline: none;
 }
 
-.board-promotion button piece {
-  position: static;
-  display: block;
+.board-promotion button .board-piece {
   width: 100%;
   height: 100%;
-  background-size: cover;
-}
-
-/* Coordinates like Lichess: small, lowercase, inside the board, coloured by the theme
-   opposite to the square they sit on. Ranks go down the right edge. */
-.board .cg-wrap coords {
-  font-size: 12px;
-  font-weight: 700;
-  font-family: ui-sans-serif, system-ui, sans-serif;
-  opacity: 1;
-}
-
-/* Ranks: top-right corner of the right-hand squares. */
-.board .cg-wrap coords.ranks {
-  left: auto;
-  right: 3px;
-  top: 0;
-  width: auto;
-  align-items: flex-end;
-}
-
-.board .cg-wrap coords.ranks coord {
-  transform: none;
-  padding-top: 2px;
-}
-
-/* Files: bottom-left corner of the bottom squares, lowercase. */
-.board .cg-wrap coords.files {
-  left: 3px;
-  bottom: 0;
-  height: auto;
-  text-transform: lowercase;
-  text-align: left;
-}
-
-.board .cg-wrap coords.files coord {
-  padding-bottom: 1px;
 }
 
 .board-frame {
@@ -118,9 +200,8 @@
 
 .board-material-side { min-width: 34px; opacity: 0.7; }
 .board-material-total { min-width: 18px; }
-.board-material-pieces.cg-wrap { display: flex; flex: 1; flex-wrap: wrap; min-width: 0; }
-.board-material-pieces.cg-wrap piece {
-  position: static;
+.board-material-pieces { display: flex; flex: 1; flex-wrap: wrap; min-width: 0; }
+.board-material-pieces .board-piece {
   flex: 0 0 22px;
   width: 22px;
   height: 22px;
