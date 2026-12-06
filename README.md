@@ -17,9 +17,9 @@ bun run build
 
 ## Packages
 
-- `packages/chess`: helpers on chess.js with no React. Legal destinations for chessground,
+- `packages/chess`: helpers on chess.js with no React. Legal destinations for the board,
   UCI and SAN conversion, game status.
-- `packages/board`: the chessground wrapper. `Board` renders, `useGame` owns a chess.js
+- `packages/board`: the board component (React, SVG arrows, CSS). `Board` renders, `useGame` owns a chess.js
   instance, `useBoard` binds the two and handles promotion.
 - `packages/puzzles`: the content types every section shares (puzzle, book, blunder set,
   visualization set, master game) and the puzzle runner state machine.

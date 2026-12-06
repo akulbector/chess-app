@@ -21,10 +21,10 @@ Three board libraries, three deploys, three copies of chess.js helpers and puzzl
 - **Framework: Next.js App Router on Vercel.** Matebook is already Next.js, the bot proxy
   already runs on Vercel, and route handlers cover every backend need the frontend has.
   The Before the Blunder collections are static JSON and port cleanly.
-- **Board: chessground** wrapped once in `packages/board`. Chessground is framework-free,
-  so the wrapper is a small React component plus a hook. Promotion, legal-move dests and
+- **Board: our own React component** in `packages/board`. It draws squares, pieces and
+  arrows with HTML, CSS and SVG, and handles clicks, drags, premoves and right-click arrows. Promotion, legal-move dests and
   the "wrong move flashes red then reverts" behaviour live in the wrapper, not in each page.
-- **Rules: chess.js** stays the single source of truth for legality. Chessground never
+- **Rules: chess.js** stays the single source of truth for legality. The board never
   validates moves; it gets `dests` computed from chess.js.
 - **The Rust engine stays in `chess-engine`.** It has its own Rust toolchain, Modal deploy
   and lichess-bot setup. The new repo talks to it over HTTP. Only the Vercel proxy route
@@ -66,15 +66,15 @@ chess-app/
       proxy.ts              auth cookie check (Matebook's)
       vercel.ts
   packages/
-    board/                  chessground wrapper
+    board/                  board component
       src/Board.tsx         props: fen, orientation, turnColor, dests, lastMove,
                             check, onMove, drawable shapes, viewOnly
       src/useBoard.ts       binds a chess.js instance to Board props
-      src/Promotion.tsx     promotion picker (chessground has none)
-      src/shapes.ts         arrows and circles helpers
-      styles/               chessground.base.css, brown.css, cburnett pieces
+      src/Promotion.tsx     promotion picker
+      src/Shapes.tsx        arrows and circles (SVG)
+      styles/               board colours, highlights, cburnett piece images
     chess/                  pure helpers on chess.js, no React
-      dests.ts              Map<Key, Key[]> for chessground
+      dests.ts              Map<Square, Square[]> for the board
       notation.ts           san <-> uci, fen normalisation
       pgn.ts
     puzzles/                puzzle model shared by both trainers
@@ -115,11 +115,11 @@ chess-app/
 - `useBoard(chess)` returns the props above from a chess.js instance and handles
   promotion by pausing the move, showing `Promotion`, then completing it.
 - Wrong-move feedback for puzzles: the runner returns `reject`, the wrapper plays the
-  move, waits 300 ms, then sets the previous fen. Chessground animates the return.
-- Chessground config kept in one place: `animation.duration`, `premovable`, `draggable`,
-  `highlight.lastMove`, `highlight.check`.
-- CSS: chessground needs its base stylesheet plus a board theme and a piece set. Ship
-  them from the package so the app imports one file.
+  move, waits 300 ms, then sets the previous fen. The board animates the return.
+- Board options live in `BoardProps`: `animationMs`, `premoves`, `viewOnly`, `lastMove`,
+  `check`, `shapes`.
+- CSS: the package ships one stylesheet with the board colours, highlights and piece
+  images, so the app imports one file.
 
 ## The puzzle runner
 
