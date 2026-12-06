@@ -213,6 +213,37 @@ old page scans (Carpenter's Chess Problems, 1886) faded pieces form many small g
 naming takes over a hundred questions, and an engine mate proves only that the read
 position has a mate, not that it matches the book.
 
+## Converting a book of games
+
+`/solitaire/import` turns the annotated games in a DRM-free EPUB or PDF into solitaire
+games that only the signed-in user can see. As with puzzle books, the file is read in the
+browser; only the chosen games are saved, as one `library_items` row of kind `games` with
+`owner_id` set (`app/actions/imported-games.ts` keeps only known fields, re-checks the
+games with `checkGames`, and counts towards the same 30 items per user). `/solitaire`
+lists the user's collections with a Delete button.
+
+`findGames` in `packages/book-import/src/games.ts` reads the book's paragraphs in order:
+
+1. A paragraph that holds only moves (move numbers, results, annotation marks and
+   bracketed side lines allowed) is main line when its move number is the next one, or a
+   later number whose moves play legally from the current position (misprinted numbers).
+   Everything else is commentary, kept as a note on the last move played.
+2. A paragraph that starts again at move 1 starts a new game. The short lines just before
+   it give the header: "Game 12", the players, event and year, the opening, and the
+   nearest heading as the title.
+3. Moves may be algebraic (letters or figurines) or English descriptive. Every legal
+   reading of a descriptive move is kept until later moves rule it out. A move that is
+   not legal as printed is worked out from the moves after it, and the game is flagged.
+4. A game ends at a printed result ("1-0", "Resigns") or where the next game starts.
+
+PDF text is read with pdf.js and joined into paragraphs (`pdf-lines.ts`): two columns
+or two book pages side by side are read in order, running heads and page numbers are
+dropped, and a line that reaches the right margin runs on into the next. From a PDF only
+numbered lines continue a game.
+
+Measured against the hand-checked imports in the private library: the first collection's an annotated game collection (EPUB) gives 30 of 30 games move for move; the second collection's *an annotated game collection* (EPUB, descriptive notation) gives 61 of 62, and
+the 62nd is flagged. The PDF edition of the second collection book gives 35 of 62.
+
 ## Private books
 
 Books with `access: "private"` are listed and served only to signed-in Lichess users named

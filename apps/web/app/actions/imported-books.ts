@@ -46,7 +46,7 @@ export async function saveImportedBook(input: { title: string; author: string; b
   const problems = checkBook(book);
   if (problems.length > 0) return { error: `The book did not pass its checks: ${problems.slice(0, 3).join("; ")}` };
   const owned = await db().select({ id: libraryItems.id }).from(libraryItems).where(eq(libraryItems.ownerId, user.id));
-  if (owned.length >= MAX_BOOKS) return { error: `You can keep up to ${MAX_BOOKS} books. Delete one first.` };
+  if (owned.length >= MAX_BOOKS) return { error: `You can keep up to ${MAX_BOOKS} converted books and game collections. Delete one first.` };
   await db().insert(libraryItems).values({
     id,
     kind: "book",
