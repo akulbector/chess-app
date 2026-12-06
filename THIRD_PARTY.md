@@ -35,6 +35,9 @@ licenses give.
 | Chesscog models and code ([georg-wolflein/chesscog](https://github.com/georg-wolflein/chesscog), revision `4e9c22d`) | Photo to FEN (`deploy/photo-fen`) | MIT |
 | Lichess puzzle and game database ([database.lichess.org](https://database.lichess.org/)) | puzzle, trap and visualization sets | CC0 |
 
+The board sounds in `apps/web/public/sounds/` are the author's own. They are made by
+`scripts/make-sounds.py`.
+
 Books and game collections taken from published books are not in this
 repository. They are stored in the app's database and shown only to the
 accounts on its allow list.

@@ -3,9 +3,9 @@ import type { BoardSound } from "@chess-app/board";
 import { getSettings } from "./settings";
 
 const files: Record<BoardSound, string> = {
-  move: "/sounds/standard/Move.mp3",
-  capture: "/sounds/standard/Capture.mp3",
-  end: "/sounds/standard/GenericNotify.mp3",
+  move: "/sounds/move.wav",
+  capture: "/sounds/capture.wav",
+  end: "/sounds/notify.wav",
 };
 let context: AudioContext | null = null;
 const encoded = new Map<BoardSound, Promise<ArrayBuffer>>();

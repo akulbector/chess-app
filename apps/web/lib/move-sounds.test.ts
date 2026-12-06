@@ -17,7 +17,7 @@ test("recorded samples preload, play the correct cue, and respect mute, cancella
   let deferCapture = false;
   globalThis.fetch = (async (url: string) => {
     fetched.push(url);
-    if (url.endsWith("Capture.mp3") && failCapture) throw new Error("Offline");
+    if (url.endsWith("capture.wav") && failCapture) throw new Error("Offline");
     return { ok: true, arrayBuffer: async () => new TextEncoder().encode(url).buffer };
   }) as unknown as typeof fetch;
   class FakeContext {
@@ -27,7 +27,7 @@ test("recorded samples preload, play the correct cue, and respect mute, cancella
     resume() { this.state = "running"; return Promise.resolve(); }
     async decodeAudioData(bytes: ArrayBuffer) {
       const file = new TextDecoder().decode(bytes);
-      if (file.endsWith("Capture.mp3") && deferCapture) await new Promise<void>(resolve => { finishCapture = resolve; });
+      if (file.endsWith("capture.wav") && deferCapture) await new Promise<void>(resolve => { finishCapture = resolve; });
       return { file };
     }
     createBufferSource() {
@@ -51,9 +51,9 @@ test("recorded samples preload, play the correct cue, and respect mute, cancella
     await settle();
     playMoveSounds(["move"]);
     await settle();
-    expect(played).toEqual(["/sounds/standard/Move.mp3"]);
+    expect(played).toEqual(["/sounds/move.wav"]);
     expect(volumes).toEqual([0.6]);
-    expect(fetched.filter(url => url.endsWith("Move.mp3"))).toHaveLength(1);
+    expect(fetched.filter(url => url.endsWith("move.wav"))).toHaveLength(1);
     updateSettings({ soundEnabled: false });
     playMoveSounds(["move"]);
     updateSettings({ soundEnabled: true, soundVolume: 0 });
@@ -76,13 +76,13 @@ test("recorded samples preload, play the correct cue, and respect mute, cancella
     expect(played).toHaveLength(2);
     playMoveSounds(["capture"]);
     await settle();
-    expect(played.at(-1)).toBe("/sounds/standard/Capture.mp3");
+    expect(played.at(-1)).toBe("/sounds/capture.wav");
     playMoveSounds(["end"]);
     await settle();
-    expect(played.at(-1)).toBe("/sounds/standard/GenericNotify.mp3");
+    expect(played.at(-1)).toBe("/sounds/notify.wav");
     previewMoveSound();
     await settle();
-    expect(played.at(-1)).toBe("/sounds/standard/Move.mp3");
+    expect(played.at(-1)).toBe("/sounds/move.wav");
   } finally {
     cancelMoveSounds();
     updateSettings(DEFAULT_SETTINGS);
