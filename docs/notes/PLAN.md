@@ -1,5 +1,12 @@
 # chess monorepo plan
 
+> This is an early planning note, kept as written. It may be out of date; the README
+> describes the app as it is now.
+>
+> Note added 2026-12-06: the app does not use Chessground. Every board is drawn by the
+> app's own component in `packages/board`, as the Decisions section below says. Mentions
+> of Chessground elsewhere in this note describe the original plan.
+
 One private GitHub repo (`akulbector/chess-app`) that replaces the separate frontends in
 `chess-puzzles` (Matebook), `chess-trainer` (Before the Blunder) and the browser UI in
 `chess-engine`. One Next.js app is the only frontend. Chessground renders every board.

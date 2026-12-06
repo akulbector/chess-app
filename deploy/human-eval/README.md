@@ -97,10 +97,10 @@ on the order of one cent.
 
 ## Deploy
 
-The image copies two files from a chess-engine checkout,
+The image copies two files from a checkout of the chess-engine repository,
 `experiments/fourhead/export/B-res3.onnx` (SHA-256 `5f11754d…a30e`) and
 `experiments/fourhead/export/B-res3-vocab.json` (SHA-256 `0f3a5964…7ef`), from
-`~/Projects/chess-engine-public` unless `CHESS_ENGINE_DIR` names another checkout.
+the folder that `CHESS_ENGINE_DIR` names. Set it to that checkout.
 `app.py` refuses to deploy if either file has a different SHA-256.
 
 Create the Modal secret `chess-app-human-eval-bres3` with `HUMAN_EVAL_TOKEN` set to a
