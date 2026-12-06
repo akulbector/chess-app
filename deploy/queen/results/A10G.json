@@ -1,0 +1,282 @@
+{
+  "nvidia_smi": "NVIDIA A10, 580.95.05, 23028 MiB",
+  "container_seconds": 169.04,
+  "gpu": "NVIDIA A10",
+  "gpu_memory_gib": 22.1,
+  "import_seconds": 6.07,
+  "load_seconds": 63.5,
+  "single": [
+    {
+      "name": "start",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "request_seed": 917225541,
+      "best_move_uci": "g1f3",
+      "move_source": "best_move",
+      "critical_line": {
+        "line": "<PIECE_MN><SQUARE_7><SQUARE_22> <PIECE_ON><SQUARE_63><SQUARE_46> <PIECE_MP><SQUARE_12><SQUARE_28> <PIECE_OP><SQUARE_52><SQUARE_36> <PIECE_MP><SQUARE_13><SQUARE_21> <PIECE_OP><SQUARE_53><SQUARE_45> <PIECE_MB><SQUARE_6><SQUARE_13> <PIECE_OB><SQUARE_62><SQUARE_53> <PIECE_MK><SQUARE_5><SQUARE_7> <PIECE_OK><SQUARE_61><SQUARE_63> <PIECE_MN><SQUARE_2><SQUARE_19> <PIECE_ON><SQUARE_58><SQUARE_43>",
+        "parsed_move_count": 12,
+        "legal_steps": [
+          {
+            "ply": 1,
+            "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+            "uci": "g1f3",
+            "token_text": "<PIECE_MN><SQUARE_7><SQUARE_22>"
+          },
+          {
+            "ply": 2,
+            "fen": "rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 1 1",
+            "uci": "g8f6",
+            "token_text": "<PIECE_ON><SQUARE_63><SQUARE_46>"
+          },
+          {
+            "ply": 3,
+            "fen": "rnbqkb1r/pppppppp/5n2/8/8/5N2/PPPPPPPP/RNBQKB1R w KQkq - 2 2",
+            "uci": "d2d4",
+            "token_text": "<PIECE_MP><SQUARE_12><SQUARE_28>"
+          },
+          {
+            "ply": 4,
+            "fen": "rnbqkb1r/pppppppp/5n2/8/3P4/5N2/PPP1PPPP/RNBQKB1R b KQkq - 0 2",
+            "uci": "d7d5",
+            "token_text": "<PIECE_OP><SQUARE_52><SQUARE_36>"
+          },
+          {
+            "ply": 5,
+            "fen": "rnbqkb1r/ppp1pppp/5n2/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R w KQkq - 0 3",
+            "uci": "e2e3",
+            "token_text": "<PIECE_MP><SQUARE_13><SQUARE_21>"
+          },
+          {
+            "ply": 6,
+            "fen": "rnbqkb1r/ppp1pppp/5n2/3p4/3P4/4PN2/PPP2PPP/RNBQKB1R b KQkq - 0 3",
+            "uci": "e7e6",
+            "token_text": "<PIECE_OP><SQUARE_53><SQUARE_45>"
+          },
+          {
+            "ply": 7,
+            "fen": "rnbqkb1r/ppp2ppp/4pn2/3p4/3P4/4PN2/PPP2PPP/RNBQKB1R w KQkq - 0 4",
+            "uci": "f1e2",
+            "token_text": "<PIECE_MB><SQUARE_6><SQUARE_13>"
+          },
+          {
+            "ply": 8,
+            "fen": "rnbqkb1r/ppp2ppp/4pn2/3p4/3P4/4PN2/PPP1BPPP/RNBQK2R b KQkq - 1 4",
+            "uci": "f8e7",
+            "token_text": "<PIECE_OB><SQUARE_62><SQUARE_53>"
+          },
+          {
+            "ply": 9,
+            "fen": "rnbqk2r/ppp1bppp/4pn2/3p4/3P4/4PN2/PPP1BPPP/RNBQK2R w KQkq - 2 5",
+            "uci": "e1g1",
+            "token_text": "<PIECE_MK><SQUARE_5><SQUARE_7>"
+          },
+          {
+            "ply": 10,
+            "fen": "rnbqk2r/ppp1bppp/4pn2/3p4/3P4/4PN2/PPP1BPPP/RNBQ1RK1 b kq - 3 5",
+            "uci": "e8g8",
+            "token_text": "<PIECE_OK><SQUARE_61><SQUARE_63>"
+          },
+          {
+            "ply": 11,
+            "fen": "rnbq1rk1/ppp1bppp/4pn2/3p4/3P4/4PN2/PPP1BPPP/RNBQ1RK1 w - - 4 6",
+            "uci": "b1c3",
+            "token_text": "<PIECE_MN><SQUARE_2><SQUARE_19>"
+          },
+          {
+            "ply": 12,
+            "fen": "rnbq1rk1/ppp1bppp/4pn2/3p4/3P4/2N1PN2/PPP1BPPP/R1BQ1RK1 b - - 5 6",
+            "uci": "b8c6",
+            "token_text": "<PIECE_ON><SQUARE_58><SQUARE_43>"
+          }
+        ],
+        "illegal_at": null,
+        "terminal": false
+      },
+      "finish_reason": "stop",
+      "generated_tokens": 583,
+      "seconds": 19.83,
+      "tokens_per_second": 29.4,
+      "text": "ANALYSIS:\nThe root position arises after 1.e4 e6 2.d3 d6 3.d4 (a Scandinavian-type structure in which the opponent has established a pawn on d7 and e7 while the player has a pawn on d4. The player faces three natural developing moves: white knight g1-f3, white pawn d2-d3, and white pawn c2-c4. The defining strategic question is how the player should arrange the kingside knight and the d2 pawn to prepare a solid setup while keeping the center flexible.\n\nThe best move is white knight g1-f3, developing the king's knight to its natural square and preparing to castle. This is the most principled choice because it completes the player's minor piece development on the kingside, supports the center, and retains maximum flexibility in the d2 pawn. After the opponent's most natural reply black knight g8-f6, the player should immediately challenge the center with white pawn d2-d4. The opponent's best response is black pawn d7-d5, establishing a solid pawn chain. The player continues with white pawn e2-e3, preparing white bishop f1-e2 and castling. After black pawn e7-e6 white bishop f1-e2 black bishop f8-e7 white king e1-g1 black king e8-g8 white knight b1-c3 black knight b8-c6, the position is strategically balanced with the player holding a modest space advantage from the d4 pawn, while the opponent has no structural weakness and can later challenge with ...black pawn e6-e5.\n\nThe alternative white pawn d2-d3 is also sound, creating a solid pawn chain and preparing white bishop f1-e2. After black knight g8-f6 white knight g1-f3 black pawn d7-d5 white pawn e2-e4 black pawn e7-e6, the position is balanced with the player retaining a modest space advantage. However, this move is slightly less flexible than white knight g1-f3 because it commits the d2 pawn before the knight is developed, reducing the player's coordination options.\n\nThe move white pawn c2-c4 is the least favorable of the three candidates. While it creates a broad pawn presence, it allows the opponent to immediately challenge with black pawn d7-d5. After white pawn c4 takes black pawn d5 black queen d8 takes white pawn d5, the opponent activates the queen in the center and gains a modest initiative from the lead in development. This line is inferior because the player's center is compromised and the opponent's queen becomes a strong central presence.\n\nBEST_MOVE: white knight g1-f3\nCRITICAL_LINE: white knight g1-f3 black knight g8-f6 white pawn d2-d4 black pawn d7-d5 white pawn e2-e3 black pawn e7-e6 white bishop f1-e2 black bishop f8-e7 white king e1-g1 black king e8-g8 white knight b1-c3 black knight b8-c6\nPROMISING_MOVES: white knight g1-f3 white pawn d2-d3 white pawn c2-c4\nEVALUATION: the player holds a modest advantage of approximately +0.06 pawns from the space edge on d4 and slightly more flexible development."
+    },
+    {
+      "name": "italian, black to move",
+      "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+      "request_seed": 2050321368,
+      "best_move_uci": "f8e7",
+      "move_source": "best_move",
+      "critical_line": {
+        "line": "<PIECE_MB><SQUARE_6><SQUARE_13> <PIECE_OK><SQUARE_61><SQUARE_63> <PIECE_MN><SQUARE_7><SQUARE_22> <PIECE_OP><SQUARE_52><SQUARE_44> <PIECE_MK><SQUARE_5><SQUARE_7> <PIECE_ON><SQUARE_58><SQUARE_43> <PIECE_MP><SQUARE_12><SQUARE_20> <PIECE_OB><SQUARE_59><SQUARE_45> <PIECE_MB><SQUARE_3><SQUARE_21> <PIECE_OB><SQUARE_35><PIECE_MB><SQUARE_21> <PIECE_MP><SQUARE_14><PIECE_OB><SQUARE_21>",
+        "parsed_move_count": 11,
+        "legal_steps": [
+          {
+            "ply": 1,
+            "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+            "uci": "f8e7",
+            "token_text": "<PIECE_MB><SQUARE_6><SQUARE_13>"
+          },
+          {
+            "ply": 2,
+            "fen": "r1bqk1nr/ppppbppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+            "uci": "e1g1",
+            "token_text": "<PIECE_OK><SQUARE_61><SQUARE_63>"
+          },
+          {
+            "ply": 3,
+            "fen": "r1bqk1nr/ppppbppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 5 4",
+            "uci": "g8f6",
+            "token_text": "<PIECE_MN><SQUARE_7><SQUARE_22>"
+          },
+          {
+            "ply": 4,
+            "fen": "r1bqk2r/ppppbppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 w kq - 6 5",
+            "uci": "d2d3",
+            "token_text": "<PIECE_OP><SQUARE_52><SQUARE_44>"
+          },
+          {
+            "ply": 5,
+            "fen": "r1bqk2r/ppppbppp/2n2n2/4p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 b kq - 0 5",
+            "uci": "e8g8",
+            "token_text": "<PIECE_MK><SQUARE_5><SQUARE_7>"
+          },
+          {
+            "ply": 6,
+            "fen": "r1bq1rk1/ppppbppp/2n2n2/4p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 w - - 1 6",
+            "uci": "b1c3",
+            "token_text": "<PIECE_ON><SQUARE_58><SQUARE_43>"
+          },
+          {
+            "ply": 7,
+            "fen": "r1bq1rk1/ppppbppp/2n2n2/4p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 b - - 2 6",
+            "uci": "d7d6",
+            "token_text": "<PIECE_MP><SQUARE_12><SQUARE_20>"
+          },
+          {
+            "ply": 8,
+            "fen": "r1bq1rk1/ppp1bppp/2np1n2/4p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 7",
+            "uci": "c1e3",
+            "token_text": "<PIECE_OB><SQUARE_59><SQUARE_45>"
+          },
+          {
+            "ply": 9,
+            "fen": "r1bq1rk1/ppp1bppp/2np1n2/4p3/2B1P3/2NPBN2/PPP2PPP/R2Q1RK1 b - - 1 7",
+            "uci": "c8e6",
+            "token_text": "<PIECE_MB><SQUARE_3><SQUARE_21>"
+          },
+          {
+            "ply": 10,
+            "fen": "r2q1rk1/ppp1bppp/2npbn2/4p3/2B1P3/2NPBN2/PPP2PPP/R2Q1RK1 w - - 2 8",
+            "uci": "c4e6",
+            "token_text": "<PIECE_OB><SQUARE_35><PIECE_MB><SQUARE_21>"
+          },
+          {
+            "ply": 11,
+            "fen": "r2q1rk1/ppp1bppp/2npBn2/4p3/4P3/2NPBN2/PPP2PPP/R2Q1RK1 b - - 0 8",
+            "uci": "f7e6",
+            "token_text": "<PIECE_MP><SQUARE_14><PIECE_OB><SQUARE_21>"
+          }
+        ],
+        "illegal_at": null,
+        "terminal": false
+      },
+      "finish_reason": "stop",
+      "generated_tokens": 659,
+      "seconds": 21.03,
+      "tokens_per_second": 31.3,
+      "text": "ANALYSIS:\nThe position is a quiet Italian Game structure with equal material. The opponent holds a modest space advantage from the white pawn on e4 and the active white bishop on c4 pointing toward f7, while the player possesses a compact setup with the black pawn on e5 and the black knight on c6. The player's strategic task is to complete development efficiently, secure the king, and prepare the thematic ...black pawn d6-d5 break to challenge the center.\n\nThe best move is 3...black bishop f8-e7, developing the bishop to its natural square where it supports the kingside and prepares castling. After the opponent's most natural reply 4.white king e1-g1, the player should continue with 4...black knight g8-f6, developing the last minor piece and preparing to castle. The opponent plays 5.white pawn d2-d3, solidifying the center and preparing ...white bishop c1-e3. The player castles with 5...black king e8-g8. The opponent develops with 6.white knight b1-c3, and the player responds with 6...black pawn d7-d6, preparing ...black bishop c8-e6. After 7.white bishop c1-e3 black bishop c8-e6, the opponent can exchange with 8.white bishop c4 takes black bishop e6 black pawn f7 takes white bishop e6, after which the player has a solid structure and can seek counterplay with ...black pawn d6-d5. The opponent retains a small space edge and can continue with ...white queen d1-d2 and ...white rook a1-d1, but the player's position is sound and the center is resolved in a way that limits the opponent's attacking prospects.\n\nThe alternative 3...black knight g8-f6 is also sound, developing the knight to its natural square. After 4.white king e1-g1 black bishop f8-e7 5.white pawn d2-d3 black king e8-g8 6.white knight b1-c3 black pawn d7-d6 7.white bishop c1-e3 black bishop c8-e6 8.white bishop c4 takes black bishop e6 black pawn f7 takes white bishop e6, the position is similar to the main line but the player has not yet developed the black bishop to e7 before the exchange, giving the opponent a slightly more comfortable position.\n\nThe move 3...black pawn d7-d6 is the least favorable. It immediately challenges the center but allows the opponent to castle and develop efficiently. After 4.white king e1-g1 black knight g8-f6 5.white pawn d2-d3 black bishop f8-e7 6.white knight b1-c3 black king e8-g8 7.white bishop c1-e3 black rook f8-e8 8.white queen d1-d2 black bishop c8-e6 9.white bishop c4 takes black bishop e6 black pawn f7 takes white bishop e6, the position is balanced but the opponent retains a slightly larger space edge and the bishop pair, giving the opponent a small but more comfortable advantage than in the main line.\n\nBEST_MOVE: black bishop f8-e7\nCRITICAL_LINE: black bishop f8-e7 white king e1-g1 black knight g8-f6 white pawn d2-d3 black king e8-g8 white knight b1-c3 black pawn d7-d6 white bishop c1-e3 black bishop c8-e6 white bishop c4 takes black bishop e6 black pawn f7 takes white bishop e6\nPROMISING_MOVES: black bishop f8-e7 black knight g8-f6 black pawn d7-d6\nEVALUATION: the player is slightly worse by approximately 0.23 pawns, with a modest space deficit but a solid structure and adequate counterplay prospects."
+    },
+    {
+      "name": "scholar mate in one",
+      "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
+      "request_seed": 2079740826,
+      "best_move_uci": "h5f7",
+      "move_source": "best_move",
+      "critical_line": {
+        "line": "<PIECE_MQ><SQUARE_40><PIECE_OP><SQUARE_54>",
+        "parsed_move_count": 1,
+        "legal_steps": [
+          {
+            "ply": 1,
+            "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
+            "uci": "h5f7",
+            "token_text": "<PIECE_MQ><SQUARE_40><PIECE_OP><SQUARE_54>"
+          }
+        ],
+        "illegal_at": null,
+        "terminal": true
+      },
+      "finish_reason": "stop",
+      "generated_tokens": 417,
+      "seconds": 13.9,
+      "tokens_per_second": 30.0,
+      "text": "ANALYSIS:\nThe root position is a sharp Italian Game structure in which the player has an active white queen on h5 and a white bishop on c4 both targeting the weakened f7. The opponent possesses a solid central pawn on e5 with knights on c6 and f6, but the black king remains uncastled on e8 and the f7 pawn is a critical structural weakness. The central tension between the white pawn on e4 and the black pawn on e5 is a key strategic feature, and the player's queen exerts immediate pressure along the e8-h5.\n\nThe decisive move is 5...white queen h5 takes black pawn f7, delivering immediate checkmate. The white queen penetrates to f7 supported by the white bishop on c4, and the opponent has no legal defense. This is the only candidate that converts the player's piece activity into a forced win.\n\nThe alternative 5...white queen h5-f3 is far inferior. The opponent responds with 6.black knight c6-d4, centralizing the knight with a direct attack on the queen. After 6...white queen f3-d3 7.black pawn d7-d5 white pawn e4 takes black pawn d5 8.black knight f6 takes white pawn d5, the opponent retains a modest initiative from the lead in development and the player's uncastled king, with an evaluation of approximately +1.13 pawns in the opponent's favor.\n\nThe candidate 5...white knight g1-f3 is decisively inferior. The opponent simply plays 6.black knight f6 takes white queen h5, winning the queen outright. After 6...white bishop c4-b3 7.black pawn d7-d5 white pawn e4 takes black pawn d5 8.black knight c6-d4 white knight f3 takes black knight d4 9.black pawn e5 takes white knight d4, the opponent retains a decisive material advantage of approximately 6.95 pawns that the player cannot overcome.\n\nBEST_MOVE: white queen h5 takes black pawn f7\nCRITICAL_LINE: white queen h5 takes black pawn f7\nPROMISING_MOVES: white queen h5 takes black pawn f7 white queen h5-f3 white knight g1-f3\nEVALUATION: +M1 from the player's perspective."
+    },
+    {
+      "name": "king and pawn",
+      "fen": "8/8/8/4k3/8/8/4P3/4K3 w - - 0 1",
+      "request_seed": 917225541,
+      "best_move_uci": "e1d2",
+      "move_source": "best_move",
+      "critical_line": {
+        "line": "<PIECE_MK><SQUARE_5><SQUARE_12> <PIECE_OK><SQUARE_37><SQUARE_36> <PIECE_MK><SQUARE_12><SQUARE_21> <PIECE_OK><SQUARE_36><SQUARE_37> <PIECE_MK><SQUARE_21><SQUARE_22> <PIECE_OK><SQUARE_37><SQUARE_38>",
+        "parsed_move_count": 6,
+        "legal_steps": [
+          {
+            "ply": 1,
+            "fen": "8/8/8/4k3/8/8/4P3/4K3 w - - 0 1",
+            "uci": "e1d2",
+            "token_text": "<PIECE_MK><SQUARE_5><SQUARE_12>"
+          },
+          {
+            "ply": 2,
+            "fen": "8/8/8/4k3/8/8/3KP3/8 b - - 1 1",
+            "uci": "e5d5",
+            "token_text": "<PIECE_OK><SQUARE_37><SQUARE_36>"
+          },
+          {
+            "ply": 3,
+            "fen": "8/8/8/3k4/8/8/3KP3/8 w - - 2 2",
+            "uci": "d2e3",
+            "token_text": "<PIECE_MK><SQUARE_12><SQUARE_21>"
+          },
+          {
+            "ply": 4,
+            "fen": "8/8/8/3k4/8/4K3/4P3/8 b - - 3 2",
+            "uci": "d5e5",
+            "token_text": "<PIECE_OK><SQUARE_36><SQUARE_37>"
+          },
+          {
+            "ply": 5,
+            "fen": "8/8/8/4k3/8/4K3/4P3/8 w - - 4 3",
+            "uci": "e3f3",
+            "token_text": "<PIECE_MK><SQUARE_21><SQUARE_22>"
+          },
+          {
+            "ply": 6,
+            "fen": "8/8/8/4k3/8/5K2/4P3/8 b - - 5 3",
+            "uci": "e5f5",
+            "token_text": "<PIECE_OK><SQUARE_37><SQUARE_38>"
+          }
+        ],
+        "illegal_at": null,
+        "terminal": false
+      },
+      "finish_reason": "stop",
+      "generated_tokens": 601,
+      "seconds": 18.4,
+      "tokens_per_second": 32.7,
+      "text": "ANALYSIS:\nThis is a king-and-pawn versus bare king endgame. The player holds a white king on e1 and a white pawn on e2, while the opponent has only a black king on e5. The central question is whether the opponent can approach the pawn in time to establish a permanent blockade or whether the player can support the pawn's advance. All three candidate king moves lead to a theoretical draw, but they differ in the degree of activity and flexibility the player retains.\n\nThe best move is 1.white king e1-d2, stepping directly toward the pawn and occupying a key central square. This is the most precise choice because it places the white king on the d1-d8, from which it can support the pawn from multiple angles while maintaining maximum flexibility. The opponent's most precise reply is 1...black king e5-d5, centralizing on the d1-d8 to approach the pawn from the e1-e8 and d1-d8 while keeping the king flexible. The player should continue 2.white king d2-e3, stepping forward to support the pawn. The opponent responds 2...black king d5-e5, placing the king directly in front of the white pawn's promotion path. The player continues 3.white king e3-f3, keeping the king active on the kingside, and the opponent responds 3...black king e5-f5, maintaining the blockade. The resulting position is a theoretical draw: the opponent can continue approaching the pawn, and the player cannot force a breakthrough without losing the pawn.\n\nThe alternative 1.white king e1-f2 also draws but gives the opponent a slightly more comfortable position. After 1...black king e5-d5 2.white king f2-e3 black king d5-e5, the white king is slightly less well-placed to support the pawn, and the opponent can more easily approach the white pawn from the f1-f8. The draw still holds, but the player's king is less ideally centralized.\n\nThe move 1.white king e1-d1 is also drawing but the least active. After 1...black king e5-d4 2.white king d1-d2 black king d4-e4, the opponent reaches a position where the blockade is established with the white king on d2, but the player has lost a tempo compared to the first candidate.\n\nIn all three lines, the opponent's king reaches the critical blockade squares in time to prevent the white pawn from advancing. The move 1.white king e1-d2 is preferred because it gives the player the most flexible and active king placement, maximizing drawing chances in the most precise manner.\n\nBEST_MOVE: white king e1-d2\nCRITICAL_LINE: white king e1-d2 black king e5-d5 white king d2-e3 black king d5-e5 white king e3-f3 black king e5-f5\nPROMISING_MOVES: white king e1-d2 white king e1-f2 white king e1-d1\nEVALUATION: The position is a theoretical draw with an evaluation of 0.00 for the player, as the opponent can permanently blockade the white pawn with best play."
+    }
+  ],
+  "batch": {
+    "size": 4,
+    "seconds": 22.84,
+    "generated_tokens": 2354,
+    "moves": [
+      "g1f3",
+      "f8e7",
+      "h5f7",
+      "e1d2"
+    ]
+  },
+  "call_seconds": 173.05
+}
