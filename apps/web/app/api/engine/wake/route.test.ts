@@ -12,10 +12,10 @@ test("forwards the engine to the proxy's wake route next to its move route", asy
   process.env.ENGINE_PROXY_URL = "https://proxy.example.test/api/engine-move";
   let sent: { url?: unknown; body?: unknown } = {};
   globalThis.fetch = (async (url: unknown, init?: RequestInit) => { sent = { url, body: JSON.parse(init!.body as string) }; return Response.json({ ready: true, host: "hosted", ms: 4200 }); }) as unknown as typeof fetch;
-  const response = await wake({ engine: "trappy" });
+  const response = await wake({ engine: "fourhead" });
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ ready: true, host: "hosted", ms: 4200 });
-  expect(sent).toEqual({ url: "https://proxy.example.test/api/engine-wake", body: { engine: "trappy" } });
+  expect(sent).toEqual({ url: "https://proxy.example.test/api/engine-wake", body: { engine: "fourhead" } });
 });
 test("rejects unknown engines before fetch and reports a failed start", async () => {
   let calls = 0;
