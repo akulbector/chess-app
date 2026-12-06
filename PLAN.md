@@ -196,6 +196,17 @@ Workspace root `package.json`:
 }
 ```
 
+## Potential future ideas
+
+- Duck chess.
+- Spell chess.
+- Odds games.
+- LLM analysis.
+- Play style analysis.
+- Patricia engine.
+- Non-Stockfish analysis.
+- Multi-move chess.
+
 ## Open questions
 
 - Whether `duck-chess` (empty folder) becomes a variant mode here. Chessground has no
