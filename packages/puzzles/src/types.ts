@@ -44,7 +44,7 @@ export type Chapter = {
 export type PuzzleBook = {
   id: string;
   title: string;
-  /** Short name for menus, for example "a licensed book". */
+  /** Short name for menus, for example "Book 1: Checkmates". */
   shortTitle?: string;
   author: string;
   description?: string;

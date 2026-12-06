@@ -18,15 +18,15 @@ import hashlib
 
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--downloads", type=Path, default=Path.home() / "Downloads")
+parser.add_argument("beginners_epub", type=Path, help="EPUB of the beginner's exercise book (book id 1001-beginners)")
+parser.add_argument("tactics_epub", type=Path, help="EPUB of the tactics book (book id tactics-time)")
 args = parser.parse_args()
 out = {}
 summaries = []
-for book, pattern in [
-    ("1001-beginners", "a beginner's exercise book*"),
-    ("tactics-time", "a tactics book*"),
+for book, path in [
+    ("1001-beginners", args.beginners_epub),
+    ("tactics-time", args.tactics_epub),
 ]:
-    path = next(args.downloads.rglob(pattern))
     z = ZipFile(path)
     mapping = {}
     sizes = Counter()

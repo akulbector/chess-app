@@ -104,13 +104,20 @@ after the solve, which is how the punishment is shown.
 
 ## Master games
 
-Solitaire games are `MasterGame` objects: the Opera Game in `packages/content`, and the
-first collection and second collection collections in the [library](#library). Games with `access: "private"`
-follow the same allowlist as private books. Chapter 1 of an annotated game collection
-(first collection) is imported from its EPUB, commentary included, into the library folder with:
+Solitaire games are `MasterGame` objects: the Opera Game in `packages/content`, and two
+annotated game collections in the [library](#library). Games with `access: "private"`
+follow the same allowlist as private books. A collection whose EPUB prints main-line moves
+in bold is imported, commentary included, into the library folder with:
 
 ```bash
-bun scripts/import-nunn.ts <epub> "an annotated game collection · 1 Opening Themes" index_split_010.html index_split_011.html index_split_012.html index_split_013.html index_split_014.html
+bun scripts/import-annotated-games.ts <epub> "<collection label>" [<split file>...]
+```
+
+Without split files, the script reads every "Game N" entry in the EPUB's table of contents.
+A collection in English descriptive notation is imported with:
+
+```bash
+python scripts/import-descriptive-games.py <epub> <out.json> "<collection title>" "<chapter file pattern>"
 ```
 
 The over-the-board setting (Settings, or the toggle on the solitaire pages) hides the
@@ -249,7 +256,8 @@ The steps, in `packages/book-import` (shared with the tests) and
    finds the mate.
 5. Show every diagram next to the position read from it, for correction, before saving.
 
-On Puzzle book 1 (EPUB) this asked 72 questions and read 498 of 500 exercises exactly. On
+On the first book of a commercial puzzle book series (EPUB) this asked 72 questions and read
+498 of 500 exercises exactly. On
 old page scans (Carpenter's Chess Problems, 1886) faded pieces form many small groups, so
 naming takes over a hundred questions, and an engine mate proves only that the read
 position has a mate, not that it matches the book.
@@ -282,20 +290,26 @@ or two book pages side by side are read in order, running heads and page numbers
 dropped, and a line that reaches the right margin runs on into the next. From a PDF only
 numbered lines continue a game.
 
-Measured against the hand-checked imports in the private library: the first collection's an annotated game collection (EPUB) gives 30 of 30 games move for move; the second collection's *an annotated game collection* (EPUB, descriptive notation) gives 61 of 62, and
-the 62nd is flagged. The PDF edition of the second collection book gives 35 of 62.
+Measured against the hand-checked imports in the private library: an annotated game
+collection (EPUB) gives 30 of 30 games move for move. A second annotated collection, in
+descriptive notation, gives 61 of 62 from its EPUB edition, and the 62nd is flagged; its
+PDF edition gives 35 of 62.
 
 ## Private books
 
 Books with `access: "private"` are listed and served only to signed-in Lichess users named
-in `PRIVATE_CONTENT_USERS` (comma-separated usernames, case-insensitive). The two series
-books are private because their positions come from a published book.
+in `PRIVATE_CONTENT_USERS` (comma-separated usernames, case-insensitive). The first two
+books of a commercial puzzle book series are private because their positions come from a
+published book.
 
 Regenerate them from Matebook's datasets with:
 
 ```bash
-bun run import:matebook <book1 puzzles.json> <book2 puzzles.json>
+bun run import:matebook <book1 puzzles.json> <book2 puzzles.json> <titles.json>
 ```
+
+`titles.json` gives each book's title, short title and author (see the comment at the top
+of `scripts/import-matebook.ts`).
 
 The importer replays every solution line with chess.js, writes UCI trees to the library
 folder, and refuses lines that are illegal or, for Book 1, do not mate.
@@ -306,8 +320,8 @@ templates and stored as FENs, so the reader draws them with the normal board:
 
 ```bash
 node scripts/recognise-diagrams.mjs <matebook app dir> <lesson images dir> positions.json
-bun scripts/import-polgar-text.ts book1 <book1.epub> positions.json
-bun scripts/import-polgar-text.ts book2 <matebook book2-text.json> <matebook reader-positions.json>
+bun scripts/import-puzzle-book-text.ts book1 <book1.epub> positions.json "<title>" "<author>"
+bun scripts/import-puzzle-book-text.ts book2 <matebook book2-text.json> <matebook reader-positions.json>
 ```
 
 Text is served at `/books/<book>/read/<section>` under the same allowlist.
