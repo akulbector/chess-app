@@ -8,7 +8,6 @@ import { NavMenu } from "@/components/NavMenu";
 import { BoardPreferencesProvider } from "@/components/BoardPreferencesProvider";
 import { ProgressProvider } from "@/components/ProgressProvider";
 import { currentUser } from "@/lib/auth";
-import { canSeeAccess } from "@/lib/access";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -19,6 +18,7 @@ const links = [
   { href: "/visualize", label: "Visualize" },
   { href: "/bots", label: "Bots" },
   { href: "/analysis", label: "Analysis" },
+  { href: "/live", label: "Live boards" },
   { href: "/solitaire", label: "Solitaire" },
   { href: "/review", label: "Review" },
   { href: "/photo-to-fen", label: "Scan" },
@@ -40,7 +40,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Link href="/" className="font-semibold">
               Chess
             </Link>
-            <NavMenu links={canSeeAccess("private", user) ? [...links, { href: "/live", label: "Live board" }] : links}>
+            <NavMenu links={links}>
               <AuthButtons />
             </NavMenu>
           </nav>

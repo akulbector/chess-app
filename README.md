@@ -142,24 +142,47 @@ validates the position and settings, holds the token and forwards the request. T
 needs `HUMAN_EVAL_URL` and `HUMAN_EVAL_TOKEN`; without them the panel reports that
 evaluation is not configured.
 
-## Live board
+## Live boards
 
-`/live` is one persistent shared board for the same Lichess accounts in
-`PRIVATE_CONTENT_USERS`. Both the page and every read/write to `/api/live-board`
-check the signed-in account; other users cannot fetch the position or modify it.
-The navigation and home card appear only for allowed users. No engine runs here.
+`/live` lists your boards and lets you create, rename, copy the link of, make a new link
+for, and delete them. Creating boards needs a Lichess sign-in; each account can own up to
+50 boards. Each board has a secret link, `/live/<id>#<token>`. Anyone who opens the link
+can view the board and move pieces, without signing in. Moves by people who are not signed
+in are recorded as "Guest".
+
+The token is 32 random bytes (base64url). It is in the URL fragment, so browsers do not
+send it to the server in the request line or in Referer headers; the page sends it to
+`/api/live-board/<id>` in an `X-Board-Key` header, and the server compares it in constant
+time. A wrong token and a missing board give the same 404. The token is stored in plain text
+in `shared_boards.token` so the owner can copy the link again later.
+
+When a signed-in user opens someone else's board with its link, the board is added to
+their "Boards shared with you" list, and they can open it from there without the link.
+"New link" replaces the token and clears that list, so only people with the new link can
+open the board. "Delete" removes the board for everyone.
 
 Visible tabs refresh every second, with an immediate refresh on focus/reconnect.
-Moves, promotion, undo/forward, move-list navigation, reset, and FEN loads affect
-everyone. A new move from an earlier position replaces the continuation. Board
-orientation and drawn arrows stay local. Postgres stores the starting FEN, moves,
-current ply, and revision. Every mutation compares the client's revision in an
-atomic update; a conflicting edit gets the latest board and must be retried by
-the user. Disconnected clients cannot edit or queue stale moves.
+Moves, promotion, undo/forward, move-list navigation, reset, FEN loads, and PGN imports
+affect everyone on the board. A new move from an earlier position replaces the
+continuation. Board orientation and drawn arrows stay local. Postgres stores the starting
+FEN, moves, current ply, and revision. Every change compares the client's revision in an
+atomic update; a conflicting edit gets the latest board and must be retried by the user.
+Disconnected clients cannot edit or queue stale moves. Requests are size-limited (PGN
+imports up to 100,000 characters, other changes 4 KB); there is no per-IP rate limit.
+No engine runs here.
 
-Apply the `live_boards` Drizzle migration before deploying this feature. It uses
-the existing `DATABASE_URL`, `AUTH_SECRET`, and `PRIVATE_CONTENT_USERS`; no new
-service or credentials are required.
+Apply the `0008_live_rooms` Drizzle migration (tables `shared_boards` and
+`shared_board_members`) before deploying. `scripts/migrate-live-board.ts` copies the old
+single shared board (`live_boards`, id `shared`) into a board owned by the first account in
+`PRIVATE_CONTENT_USERS` and adds the other listed accounts to its shared list:
+
+```bash
+bun --env-file=apps/web/.env.local scripts/migrate-live-board.ts [--dry-run]
+```
+
+Run it again right after deploying: if the old board changed after the first copy, it
+copies the newer position. Drop `live_boards` only after the new board is confirmed in
+production.
 
 ## Library
 

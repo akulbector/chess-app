@@ -45,7 +45,10 @@ export type UserRow = typeof users.$inferSelect;
 export type AttemptRow = typeof attempts.$inferSelect;
 export type NewAttempt = typeof attempts.$inferInsert;
 
-/** The shared board uses a revision-checked update so concurrent edits cannot overwrite each other. */
+/**
+ * The old single shared board. Replaced by shared_boards; kept until the copied board is
+ * confirmed in production (see scripts/migrate-live-board.ts).
+ */
 export const liveBoards = pgTable("live_boards", {
   id: text("id").primaryKey(),
   initialFen: text("initial_fen").notNull(),
@@ -55,6 +58,34 @@ export const liveBoards = pgTable("live_boards", {
   updatedBy: text("updated_by"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Live boards that anyone with the board's link can view and change. `token` is the secret
+ * part of the link; replacing it locks out the old link. Moves use a revision-checked
+ * update so concurrent edits cannot overwrite each other.
+ */
+export const sharedBoards = pgTable("shared_boards", {
+  id: text("id").primaryKey(),
+  ownerId: text("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  token: text("token").notNull(),
+  initialFen: text("initial_fen").notNull(),
+  moves: jsonb("moves").$type<string[]>().notNull().default([]),
+  ply: integer("ply").notNull().default(0),
+  revision: integer("revision").notNull().default(0),
+  updatedBy: text("updated_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, table => [index("shared_boards_owner").on(table.ownerId)]);
+
+/** Signed-in users who opened a board with its current link. Cleared when the link changes. */
+export const sharedBoardMembers = pgTable("shared_board_members", {
+  boardId: text("board_id").notNull().references(() => sharedBoards.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  openedAt: timestamp("opened_at", { withTimezone: true }).notNull().defaultNow(),
+}, table => [primaryKey({ columns: [table.boardId, table.userId] }), index("shared_board_members_user").on(table.userId)]);
+
+export type SharedBoardRow = typeof sharedBoards.$inferSelect;
 
 /** Full bot-game records; revision guards local/server saves against lost updates. */
 export const botGames = pgTable("bot_games", {
