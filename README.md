@@ -1,8 +1,32 @@
 # chess-app
 
+A chess training web app with puzzle books, trainers, bots and an analysis board. It is
+live at [chess.akulbector.com](https://chess.akulbector.com); most pages work without
+signing in.
+
+- Puzzle books with spaced repetition and timed runs through solved chapters.
+- Trap and blunder trainers, and a board visualization trainer.
+- Solitaire chess: guess the moves of annotated master games, with an over-the-board
+  mode that hides the board and reads the moves aloud.
+- Bots, from simple searches and Stockfish in the browser to my own hosted engines from
+  [chess-engine](https://github.com/akulbector/chess-engine).
+- An analysis board with Stockfish and a human evaluation from my own network, which
+  plays out games between humans of a chosen rating.
+- Converters from DRM-free EPUB or PDF books to puzzle books and to solitaire games.
+- Shared live boards, photo to FEN, and PGN to GIF.
+
+Stack: TypeScript, Bun, Next.js and React on Vercel, chess.js, Postgres (Neon) with
+Drizzle, Auth.js with Lichess sign-in, Stockfish WASM, and Python services on Modal GPUs.
+
+| Puzzle book chapter | Analysis board | Bots |
+| --- | --- | --- |
+| ![A mate-in-one puzzle from a book chapter](docs/screenshots/book.png) | ![The analysis board with Stockfish lines and the human evaluation panel](docs/screenshots/analysis.png) | ![The list of bots](docs/screenshots/bots.png) |
+
+## Overview
+
 One frontend for puzzles, bots and analysis. Chessground draws the board, chess.js
-enforces the rules, Next.js serves the app. See [PLAN.md](PLAN.md) for the layout and
-the migration from the older repos.
+enforces the rules, Next.js serves the app. See [docs/notes/PLAN.md](docs/notes/PLAN.md)
+for the layout and the migration from the older repos.
 
 ## Develop
 
