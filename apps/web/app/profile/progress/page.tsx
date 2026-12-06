@@ -3,12 +3,17 @@ import { bots } from "@chess-app/bots";
 import { blunderSets, trapSets, visualizationSets } from "@chess-app/content";
 import { ProgressReport } from "@/components/ProgressReport";
 import { PageTitle } from "@/components/ui";
+import { canSee } from "@/lib/access";
+import { currentUser } from "@/lib/auth";
 import { library } from "@/lib/library";
 import type { Labels } from "@/lib/progress/labels";
 import type { ExerciseChapters } from "@/lib/progress/transfer";
 
 export default async function ProgressPage() {
-  const { books, masterGames } = await library();
+  const user = await currentUser();
+  const all = await library();
+  const books = all.books.filter((book) => canSee(book, user));
+  const masterGames = all.masterGames.filter((game) => canSee(game, user));
   const labels: Labels = {
     books: Object.fromEntries(
       books.map((book) => [

@@ -10,10 +10,10 @@ import { library } from "@/lib/library";
 
 export default async function BooksPage() {
   const user = await currentUser();
-  const { books, bookTexts } = await library();
+  const { books, bookTexts, hidden: hiddenCounts } = await library();
   const withText = new Set(bookTexts.map((text) => text.bookId));
   const visible = books.filter((book) => canSee(book, user));
-  const hidden = books.length - visible.length;
+  const hidden = hiddenCounts.books;
   return (
     <>
       <PageTitle

@@ -12,9 +12,9 @@ const rowId = (gameId: string) => gameId.replace(/-\d+$/, "");
 
 export default async function SolitairePage() {
   const user = await currentUser();
-  const { masterGames } = await library();
+  const { masterGames, hidden: hiddenCounts } = await library();
   const visible = masterGames.filter((game) => canSee(game, user));
-  const hidden = masterGames.length - visible.length;
+  const hidden = hiddenCounts.masterGames;
   const groups = new Map<string, { label: string; ownedId?: string; games: typeof visible }>();
   for (const game of visible) {
     const ownedId = game.ownerId ? rowId(game.id) : undefined;

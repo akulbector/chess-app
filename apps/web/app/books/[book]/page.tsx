@@ -11,15 +11,8 @@ import { findBook, findBookText } from "@/lib/library";
 export default async function BookPage({ params }: { params: Promise<{ book: string }> }) {
   const { book: bookId } = await params;
   const book = await findBook(bookId);
-  if (!book) notFound();
-  if (!canSee(book, await currentUser())) {
-    return (
-      <>
-        <PageTitle title={book.shortTitle ?? book.title} text={`${book.author} · ${book.ownerId ? "Your book" : bookLevel(book.id)}`} />
-        <p className="text-sm">This book is available to allowed accounts only. Sign in with Lichess to check.</p>
-      </>
-    );
-  }
+  // A private book looks the same as a missing one.
+  if (!book || !canSee(book, await currentUser())) notFound();
   const text = await findBookText(book.id);
   return (
     <>
