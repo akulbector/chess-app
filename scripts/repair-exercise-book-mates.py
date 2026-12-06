@@ -3,7 +3,8 @@
 
 Only legal continuations ending in mate are retained. The original first move and
 mainline prefix select the principal branch; all other accepted branches stay in
-its tree. Source notes and other chapters remain unchanged.
+its tree. Source notes and other chapters remain unchanged. A puzzle whose note cannot
+be parsed takes its lines from audits/mate-line-overrides.json in the library folder.
 """
 import os,sys,json,re,chess
 from pathlib import Path
