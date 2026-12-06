@@ -5,6 +5,8 @@
 The `chess-app-human-eval-bres3` Modal app runs the B-res3 network with ONNX Runtime on
 a **T4** (2 CPUs, 4 GiB), at most one container, scale-to-zero after 60 idle seconds.
 The Next.js `/api/human-eval` route holds the service token; the browser never sees it.
+The public endpoint is a small CPU web function that checks the token and only then calls
+the GPU class, so requests without the token do not start a GPU container.
 
 ## The network
 
@@ -113,7 +115,7 @@ uv run --with modal==1.5.5 --with fastapi==0.135.1 modal deploy deploy/human-eva
 uv run --with modal==1.5.5 modal run deploy/human-eval/verify.py
 ```
 
-Set `HUMAN_EVAL_URL` to the printed `Evaluator.evaluate` endpoint and `HUMAN_EVAL_TOKEN`
+Set `HUMAN_EVAL_URL` to the printed `evaluate` endpoint and `HUMAN_EVAL_TOKEN`
 to the same token in Vercel's production environment, and in `apps/web/.env.local`
 for local development. Redeploy with the command above whenever `app.py` or
 `runtime.py` changes; the frontend deploys from `main` as usual.

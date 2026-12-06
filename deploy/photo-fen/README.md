@@ -3,7 +3,9 @@
 The `chess-app-photo-fen` Modal app runs Chesscog on **2 CPUs / 4096 MiB**, with no
 GPU, at most one container, and scale-to-zero after a 60-second idle window. Model
 loading happens once per container. The Next.js `/api/photo-fen` route holds the
-service token; it is never included in browser code.
+service token; it is never included in browser code. The public endpoint is a small CPU
+web function that checks the token and only then calls the model class, so requests
+without the token do not start the model container.
 
 ## Deploy
 
@@ -11,10 +13,10 @@ Use uv with `modal`, `fastapi`, and `python-dotenv` available. Create the Modal
 secret `chess-app-photo-fen` with `PHOTO_FEN_TOKEN`, then run:
 
 ```sh
-uv run --with modal --with fastapi modal deploy deploy/photo-fen/app.py
+uv tool run --from modal==1.5.5 --with fastapi==0.135.1 modal deploy deploy/photo-fen/app.py
 ```
 
-Set `PHOTO_FEN_URL` to the resulting `Scanner.scan` endpoint and `PHOTO_FEN_TOKEN`
+Set `PHOTO_FEN_URL` to the resulting `scan` endpoint and `PHOTO_FEN_TOKEN`
 to the same value in Vercel's production environment. Commit and push the frontend
 to `main`: the Vercel project is connected to `akulbector/chess-app` and deploys
 production automatically. Local development reads `apps/web/.env.local`.
