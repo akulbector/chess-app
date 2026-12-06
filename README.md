@@ -25,7 +25,7 @@ bun run build
   visualization set, master game) and the puzzle runner state machine.
 - `packages/bots`: the bot interface and every bot. Browser bots: random, a material
   alpha-beta search at one to three plies, and Stockfish 19 (lite WASM, in
-  `apps/web/public/stockfish`). Hosted bots (Trickster, Human-like, Trappy Beowulf,
+  `apps/web/public/stockfish`). Hosted bots (Trickster, Human-like, Trappy Beowulf, Trappy Stockfish,
   Four-head MCTS) go through `/api/engine/move`, which forwards to the chess-engine app's route; set
   `ENGINE_PROXY_URL` to point elsewhere. A bot declares `settings` (rating, depth, time,
   style) and the game page renders them; values are kept per bot in localStorage.

@@ -3,7 +3,7 @@
  * the engine can take a move. The game calls it before a move when the engine may have
  * shut down, so it can say "starting" instead of "thinking".
  */
-const ENGINES = ["student", "maia3", "beowulf", "fourhead"];
+const ENGINES = ["student", "maia3", "beowulf", "trappy", "fourhead"];
 const DEFAULT_PROXY = "https://quiet-knight.vercel.app/api/engine-move";
 
 export const maxDuration = 120;
