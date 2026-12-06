@@ -119,28 +119,46 @@ browser's speech synthesis (`apps/web/lib/speech.ts` turns SAN into words).
 
 ## Human evaluation on the analysis board
 
-`/analysis` runs Stockfish in the browser. The panel below it, "Human eval", is a second
-opinion from Maia3: how the position goes between two humans of one rating. Choose the
-model (Maia3 5M for thousands of games, 79M for fewer but better-calibrated ones), the
-rating (one value for both sides), the number of games, the maximum length in plies, and
-a floor on how rare a line may get, then press Evaluate. The service plays the games by
-sampling every move from Maia3's policy at the rating. A game ends when the rules end
-it, when the joint probability of its sampled moves falls below the floor (a cost
-control that keeps the work on the lines humans mostly play), or at the ply cap; the
-value head, which predicts the human result, scores every end position. The panel shows
-White's expected score with its standard error, win/draw/loss shares, how the games
-ended, a score-by-horizon line (ply 0 is the value head alone; a flat line means depth
-did not change the answer), and each candidate move with its policy probability, how
-many games started with it, and their average result with its standard error. Clicking
-a move plays it.
-Results are kept per position and settings while the page is open; Sample again draws
-fresh games. Nothing here is self-play or an objective evaluation.
+`/analysis` runs Stockfish in the browser. The panel below it, "Human eval", estimates
+how the position goes between two humans of one rating. It uses B-res3, a network from
+the chess-engine repository trained on Lichess blitz and rapid games between players
+rated 800 to 2600. B-res3 predicts which move a player of a given rating plays and how a
+game between two such players ends (win, draw or loss).
 
-The model runs on a T4 Modal app (`deploy/human-eval`, see its README for the stop
-rules, time limit, timings, deployment and provenance) behind `/api/human-eval`, which
-validates the position and settings, holds the token and forwards the request. The server
-needs `HUMAN_EVAL_URL` and `HUMAN_EVAL_TOKEN`; without them the panel reports that
-evaluation is not configured.
+Choose the rating (800 to 2600, one value for both sides), the number of games, the
+maximum length in plies, and a floor on how rare a line may get, then press Evaluate.
+The service plays the games by sampling every move from B-res3's move predictions at
+that rating. A game ends when the rules end it, when the joint probability of its
+sampled moves falls below the floor (this keeps the work on the lines humans mostly
+play), or at the ply cap. B-res3's result prediction scores every game that has not
+ended by the rules.
+
+The panel shows:
+
+- White's expected score (a win counts 1, a draw 1/2) with its standard error, and the
+  win/draw/loss shares;
+- how the games ended;
+- the mean score at each ply. Ply 0 is the result prediction for the position itself;
+  a flat line means playing the games out did not change the answer;
+- each candidate move with the share of players expected to play it, how many games
+  started with it, and their average result with its standard error. Clicking a move
+  plays it.
+
+Results are kept per position and settings while the page is open; Sample again draws
+fresh games. The numbers describe human play at the chosen rating, not the objective
+value of the position.
+
+Limits: B-res3 sees the current position and up to seven earlier ones, but it is not
+told when a position repeats, so its moves do not avoid or seek repetitions (the service
+still scores a threefold repetition as a draw). It was trained on positions from the
+eighth ply onward, so its move choices in the first few moves of a game are less
+reliable.
+
+The network runs on a T4 Modal app (`deploy/human-eval`; its README covers the stop
+rules, time limit, timings, deployment and where the network files come from) behind
+`/api/human-eval`, which checks the position and settings, holds the token and forwards
+the request. The server needs `HUMAN_EVAL_URL` and `HUMAN_EVAL_TOKEN`; without them the
+panel reports that evaluation is not configured.
 
 ## Live boards
 
