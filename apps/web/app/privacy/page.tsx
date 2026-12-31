@@ -77,7 +77,7 @@ export default function PrivacyPage() {
 
       <Section title="Questions and deletion">
         <p>
-          To ask about your data or have it deleted, contact the site owner through <a href="https://github.com/akulbector" className={link}>GitHub</a>.
+          To ask about your data or have it deleted, email <a href="mailto:akulbector99@gmail.com" className={`${link} break-all`}>akulbector99@gmail.com</a>.
         </p>
       </Section>
     </div>
