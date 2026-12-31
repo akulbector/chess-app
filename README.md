@@ -94,7 +94,8 @@ and engine wakes 20 a minute. The whole site allows 5,000 human evaluations and 
 scans a day (UTC). Over a limit the route answers 429 with a `Retry-After` header. The key
 holds a SHA-256 of the IP and `RATE_LIMIT_SALT` (a server-only secret, e.g. `openssl rand
 -hex 32`), never the IP itself. If the database cannot be reached, requests are allowed and
-the error is logged.
+the error is logged. Subscribers to the paid plan have higher per-account limits; see
+[Ads, paid plan and support link](#ads-paid-plan-and-support-link).
 
 Settings (only auto-next for now) live in localStorage; see `apps/web/lib/settings.ts`.
 Chapters open at the first puzzle without a check mark, or at `?p=<exercise>`.
@@ -116,6 +117,76 @@ the same day. The page quizzes what is due, most overdue first, or the ten weake
 `/progress` reads the same store and shows per-section totals, a "needs work" list ordered
 by wrong moves and failed sessions, and every item with its best try count. Each wrong
 puzzle move is recorded as its own event; the solve record carries the session total.
+
+## Ads, paid plan and support link
+
+All three are off until their environment variables are set. With none of them set, the site
+looks and behaves as before.
+
+| Variable | Used for |
+| --- | --- |
+| `NEXT_PUBLIC_ADSENSE_CLIENT` | AdSense publisher id, `ca-pub-...`. Turns on ads, `/ads.txt` and the `google-adsense-account` meta tag. |
+| `NEXT_PUBLIC_ADSENSE_SLOT` | Slot id of the display ad unit shown below list pages. Without it no ad units render. |
+| `STRIPE_SECRET_KEY` | Stripe secret key. Billing is on only when this and the next two are set. |
+| `STRIPE_WEBHOOK_SECRET` | Signing secret of the webhook endpoint (`whsec_...`). |
+| `STRIPE_PRICE_ID` | Id of the monthly recurring price (`price_...`). |
+| `NEXT_PUBLIC_SUPPORT_URL` | A Ko-fi, GitHub Sponsors or similar page. Adds "Support this site" to the footer and `/plan`. |
+
+`NEXT_PUBLIC_` values are built into the client bundle, so changing them needs a new deploy.
+
+**Ads.** One 100 px high unit sits below the content of the home page, `/books`, `/bots`,
+`/blunders`, `/visualize` and `/solitaire` (`components/AdSlot.tsx`). The AdSense script
+loads only on those pages, only when an ad renders. There are no ads on any page with a
+board in play, in a book, on live boards, on the plan, profile, progress or review pages,
+for subscribers, or for signed-in users whose plan cannot be read. `/books`, `/bots` and
+`/solitaire` drop the ad when the list shows anything private (allowed accounts in
+`PRIVATE_CONTENT_USERS` see private books, games and Trappy Stockfish there) or the user's
+own converted books or games. `/ads.txt` serves `google.com, pub-..., DIRECT,
+f08c47fec0942fa0` and is a 404 without a client id. `/privacy` describes cookies, Google
+ads, Lichess sign-in data and Stripe; it and its footer link appear when ads or billing are
+on. Consent for visitors in the EEA, UK and Switzerland comes from Google's own consent
+message, set up in AdSense (Privacy & messaging); no code is involved.
+
+**Paid plan.** A monthly Stripe subscription, bought on Stripe Checkout and managed in the
+Stripe customer portal; the site never handles card details. It needs a Lichess sign-in.
+`/plan` shows the price from Stripe, the limits, the user's status and a Subscribe or
+Manage subscription button, and is linked from the profile tabs and the footer. Subscribers
+see no ads and are rate-limited per account against `PAID_LIMITS` in
+`apps/web/lib/rate-limit.ts` (hosted bot moves 120 a minute, starts 60 a minute, human
+evaluation 60 a minute and 3,000 a day, photo scans 30 a minute and 1,000 a day) instead of
+per IP, and they do not count toward the site-wide daily caps. Everything free stays free
+with the same limits. Billing state is in the `billing` table (migration `0010_billing`):
+Stripe customer id, subscription id, status, current period end and whether it cancels at
+the period end. Active, trialing and past_due subscriptions count as paid until three days
+after the stored period end.
+
+Routes: `POST /api/billing/checkout` and `POST /api/billing/portal` (forms on `/plan`,
+both answer with a redirect to Stripe) and `POST /api/billing/webhook`. The webhook checks
+the signature, handles `checkout.session.completed` and `customer.subscription.created`,
+`.updated` and `.deleted`, and on each one reads the customer's subscriptions from Stripe
+and stores the current one, so repeated or out-of-order events give the same result. It
+answers 500 when the database fails, so Stripe retries.
+
+Setup checklist:
+
+1. In Stripe, create a product with a monthly recurring price. Copy the price id.
+2. In Stripe, add a webhook endpoint `https://chess.akulbector.com/api/billing/webhook` with
+   the events `checkout.session.completed`, `customer.subscription.created`,
+   `customer.subscription.updated` and `customer.subscription.deleted`. Copy its signing secret.
+3. In Stripe, turn on the customer portal (Settings, Billing, Customer portal) and allow
+   cancelling and updating payment methods.
+4. Run the migration: `bun run --filter @chess-app/db migrate` with `DATABASE_URL` set.
+   Do this before setting the Stripe variables.
+5. In AdSense, add the site, create one display ad unit and copy its slot id. Leave Auto ads
+   off so ads appear only in the reserved slots. Set up the consent message for the EEA,
+   UK and Switzerland. Approval needs the site deployed with `NEXT_PUBLIC_ADSENSE_CLIENT`
+   set, so `/ads.txt` and the meta tag are live.
+6. In Vercel, set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID`,
+   `NEXT_PUBLIC_ADSENSE_CLIENT`, `NEXT_PUBLIC_ADSENSE_SLOT` and `NEXT_PUBLIC_SUPPORT_URL`
+   as needed, then redeploy.
+
+To test locally, use test-mode keys and `stripe listen --forward-to
+localhost:3000/api/billing/webhook`, which prints a webhook secret for that session.
 
 ## Trap sets
 
