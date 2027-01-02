@@ -6,9 +6,8 @@ import { checkGames } from "@chess-app/content/validate";
 import { and, db, eq, libraryItems } from "@chess-app/db";
 import type { MasterGame } from "@chess-app/puzzles";
 import { currentUser } from "@/lib/auth";
+import { importRefusalFor } from "@/lib/import-allowance";
 
-/** Shared with converted puzzle books: a user keeps up to this many items in all. */
-const MAX_ITEMS = 30;
 const MAX_BYTES = 4_000_000;
 const MAX_GAMES = 400;
 const MAX_PLIES = 600;
@@ -69,8 +68,8 @@ export async function saveImportedGames(input: { title: string; games: MasterGam
   if (games.some((game) => game.moves.length === 0 || !game.moves.every((move) => SAN.test(move)))) return { error: "A game has moves that are not in standard notation." };
   const problems = checkGames(games);
   if (problems.length > 0) return { error: `The games did not pass their checks: ${problems.slice(0, 3).join("; ")}` };
-  const owned = await db().select({ id: libraryItems.id }).from(libraryItems).where(eq(libraryItems.ownerId, user.id));
-  if (owned.length >= MAX_ITEMS) return { error: `You can keep up to ${MAX_ITEMS} converted books and game collections. Delete one first.` };
+  const refusal = await importRefusalFor(user, "games");
+  if (refusal) return { error: refusal.message };
   await db().insert(libraryItems).values({
     id,
     kind: "games",

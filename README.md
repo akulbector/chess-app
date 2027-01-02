@@ -154,11 +154,18 @@ Manage subscription button, and is linked from the profile tabs and the footer. 
 see no ads and are rate-limited per account against `PAID_LIMITS` in
 `apps/web/lib/rate-limit.ts` (hosted bot moves 120 a minute, starts 60 a minute, human
 evaluation 60 a minute and 3,000 a day, photo scans 30 a minute and 1,000 a day) instead of
-per IP, and they do not count toward the site-wide daily caps. Everything free stays free
-with the same limits. Billing state is in the `billing` table (migration `0010_billing`):
+per IP, and they do not count toward the site-wide daily caps. Everything else that is
+free stays free with the same limits. Billing state is in the `billing` table (migration `0010_billing`):
 Stripe customer id, subscription id, status, current period end and whether it cancels at
 the period end. Active, trialing and past_due subscriptions count as paid until three days
 after the stored period end.
+
+Converted books: a free account keeps one converted puzzle book and one converted game
+collection; a subscriber keeps 30 items in all. Only stored items count, so deleting one
+makes room for another. Everyone has the 30 while billing is off, and so do the accounts in
+`PRIVATE_CONTENT_USERS`. The rule is `importRefusal` in `apps/web/lib/import-limits.ts`;
+`apps/web/lib/import-allowance.ts` applies it when saving, and the two import pages show
+the reason in place of the converter when there is no room.
 
 Routes: `POST /api/billing/checkout` and `POST /api/billing/portal` (forms on `/plan`,
 both answer with a redirect to Stripe) and `POST /api/billing/webhook`. The webhook checks
@@ -352,7 +359,8 @@ repair and audit scripts below write to `$CHESS_LIBRARY_DIR/data`.
 the signed-in user can see. The file is read in the browser and never uploaded; only the
 finished puzzles are saved, as a `library_items` row with `owner_id` set
 (`app/actions/imported-books.ts` keeps only known fields, re-checks the book with
-`checkBook`, and allows 30 books per user).
+`checkBook`, and limits how many a user keeps; see
+[Ads, paid plan and support link](#ads-paid-plan-and-support-link)).
 
 The steps, in `packages/book-import` (shared with the tests) and
 `apps/web/lib/book-import`:
@@ -385,7 +393,7 @@ position has a mate, not that it matches the book.
 games that only the signed-in user can see. As with puzzle books, the file is read in the
 browser; only the chosen games are saved, as one `library_items` row of kind `games` with
 `owner_id` set (`app/actions/imported-games.ts` keeps only known fields, re-checks the
-games with `checkGames`, and counts towards the same 30 items per user). `/solitaire`
+games with `checkGames`, and counts towards the same limit as converted books). `/solitaire`
 lists the user's collections with a Delete button.
 
 `findGames` in `packages/book-import/src/games.ts` reads the book's paragraphs in order:

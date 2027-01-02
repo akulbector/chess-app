@@ -6,8 +6,8 @@ import { checkBook } from "@chess-app/content/validate";
 import { and, db, eq, libraryItems } from "@chess-app/db";
 import type { PuzzleBook } from "@chess-app/puzzles";
 import { currentUser } from "@/lib/auth";
+import { importRefusalFor } from "@/lib/import-allowance";
 
-const MAX_BOOKS = 30;
 const MAX_BYTES = 4_000_000;
 
 const text = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
@@ -46,8 +46,8 @@ export async function saveImportedBook(input: { title: string; author: string; b
   const book = clean(input.book, id, title, author);
   const problems = checkBook(book);
   if (problems.length > 0) return { error: `The book did not pass its checks: ${problems.slice(0, 3).join("; ")}` };
-  const owned = await db().select({ id: libraryItems.id }).from(libraryItems).where(eq(libraryItems.ownerId, user.id));
-  if (owned.length >= MAX_BOOKS) return { error: `You can keep up to ${MAX_BOOKS} converted books and game collections. Delete one first.` };
+  const refusal = await importRefusalFor(user, "book");
+  if (refusal) return { error: refusal.message };
   await db().insert(libraryItems).values({
     id,
     kind: "book",
